@@ -6,3 +6,4 @@ obj/
 *.dat
 *.user
 test_out.txt
+*.bak
