@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.mdf
+*.ldf
+*.dat
+*.user
+test_out.txt

@@ -1,0 +1,1385 @@
+<Window x:Class="PakClear.Views.OfficerConsoleWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:PakClear.ViewModels"
+        xmlns:views="clr-namespace:PakClear.Views"
+        Title="PakClear — FIA Officer Supervision Console (Screen 1)"
+        Height="820" Width="1200"
+        WindowStartupLocation="CenterScreen"
+        Background="#0B111E">
+    <Window.DataContext>
+        <vm:OfficerConsoleViewModel />
+    </Window.DataContext>
+
+    <Window.Resources>
+        <Style x:Key="DecisionGreenButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryGreenButtonStyle}">
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="DecisionDangerButtonStyle" TargetType="Button" BasedOn="{StaticResource DangerButtonStyle}">
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="PriorityQueueNavButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryGreenButtonStyle}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsPriorityButtonFlashing}" Value="True">
+                    <Setter Property="Background" Value="#EF4444" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="DarkDataGridColumnHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#1E293B" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="BorderBrush" Value="#334155" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <!-- ================================================================= -->
+        <!-- MAIN CONSOLE (VISIBLE ONLY WHEN LOGGED IN) -->
+        <!-- ================================================================= -->
+        <Grid Visibility="{Binding IsLoggedIn, Converter={StaticResource BoolToVisConverter}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260" />
+                <!-- Left Sidebar -->
+                <ColumnDefinition Width="*" />
+                <!-- Main Content Area -->
+                <ColumnDefinition Width="Auto" />
+                <!-- STANDALONE TEST Side Panel -->
+            </Grid.ColumnDefinitions>
+
+            <!-- ============================================================= -->
+            <!-- LEFT SIDEBAR -->
+            <!-- ============================================================= -->
+            <Border Grid.Column="0" Background="#131B2A" BorderBrush="#1E293B" BorderThickness="0,0,1,0" Padding="20">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Margin="0,0,0,24">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="#10B981" CornerRadius="8" Width="36" Height="36" Margin="0,0,12,0">
+                                <TextBlock Text="🛡" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="PakClear" FontWeight="Bold" FontSize="20" Foreground="White" />
+                                <TextBlock Text="FIA SUPERVISION CONSOLE" FontSize="9" FontWeight="Bold" Foreground="#34D399" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Text="Federal Investigation Agency" FontSize="11" Foreground="#94A3B8" Margin="0,6,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1">
+                        <TextBlock Text="OPERATIONS" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="8,0,0,10" />
+
+                        <Button Style="{StaticResource PrimaryGreenButtonStyle}"
+                                Command="{Binding SwitchViewCommand}" CommandParameter="Dashboard"
+                                HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="▦" FontSize="15" Margin="0,0,10,0" />
+                                <TextBlock Text="Gate Monitoring" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource PriorityQueueNavButtonStyle}"
+                                Command="{Binding SwitchViewCommand}" CommandParameter="PriorityQueue"
+                                HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,6">
+                            <Grid Width="200">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⚠" FontSize="15" Margin="0,0,10,0" />
+                                    <TextBlock Text="Priority Queue (DSA)" FontSize="13" />
+                                </StackPanel>
+                                <Border Background="#EF4444" CornerRadius="10" Padding="6,2" HorizontalAlignment="Right">
+                                    <TextBlock Text="{Binding UnderReviewCount}" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                </Border>
+                            </Grid>
+                        </Button>
+
+                        <Button Style="{StaticResource PrimaryGreenButtonStyle}"
+                                Command="{Binding SwitchViewCommand}" CommandParameter="CaseReview"
+                                HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🔍" FontSize="15" Margin="0,0,10,0" />
+                                <TextBlock Text="Case Deep-Dive" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource PrimaryGreenButtonStyle}"
+                                Command="{Binding SwitchViewCommand}" CommandParameter="AuditHistory"
+                                HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="📋" FontSize="15" Margin="0,0,10,0" />
+                                <TextBlock Text="Audit History (SHA)" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource PrimaryGreenButtonStyle}"
+                                Command="{Binding SwitchViewCommand}" CommandParameter="Statistics"
+                                Visibility="{Binding CanViewStatistics, Converter={StaticResource BoolToVisConverter}}"
+                                HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="📊" FontSize="15" Margin="0,0,10,0" />
+                                <TextBlock Text="Statistics" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource PrimaryGreenButtonStyle}"
+                                Command="{Binding SwitchViewCommand}" CommandParameter="Users"
+                                Visibility="{Binding CanManageUsers, Converter={StaticResource BoolToVisConverter}}"
+                                HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="👤" FontSize="15" Margin="0,0,10,0" />
+                                <TextBlock Text="Users" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <Border Grid.Row="2" Background="#1A2436" CornerRadius="10" Padding="14" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="38" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="#10B981" Width="36" Height="36" CornerRadius="18" HorizontalAlignment="Left">
+                                    <TextBlock Text="{Binding OfficerInitials}" FontSize="12" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                    <TextBlock Text="{Binding OfficerName}" FontSize="13" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding CurrentBadgeId}" FontSize="10" Foreground="#34D399" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding CurrentRole}" FontSize="10" Foreground="#FBBF24" FontWeight="Bold" Margin="0,1,0,0" />
+                                    <TextBlock Text="{Binding StationId}" FontSize="9" Foreground="#94A3B8" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Button Content="Logout"
+                                    Command="{Binding LogoutCommand}"
+                                    Style="{StaticResource DangerButtonStyle}"
+                                    Padding="10,6" FontSize="11" Margin="0,12,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ============================================================= -->
+            <!-- MAIN CONTENT AREA -->
+            <!-- ============================================================= -->
+            <Grid Grid.Column="1" Margin="24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- TOP KPI METRIC CARDS -->
+                <Grid Grid.Row="0" Margin="0,0,0,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Background="#131B2A" CornerRadius="10" Padding="16,12" Margin="0,0,8,0" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="Active Gates" FontSize="11" Foreground="#94A3B8" />
+                            <TextBlock Text="4 / 4 Online" FontSize="20" FontWeight="Bold" Foreground="White" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Background="#131B2A" CornerRadius="10" Padding="16,12" Margin="4,0,4,0" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="Total Cleared Today" FontSize="11" Foreground="#94A3B8" />
+                            <TextBlock Text="{Binding TotalClearedToday, StringFormat='{}{0:N0}'}" FontSize="20" FontWeight="Bold" Foreground="#10B981" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Background="#131B2A" CornerRadius="10" Padding="16,12" Margin="4,0,4,0" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="Under Review (Queue)" FontSize="11" Foreground="#94A3B8" />
+                            <TextBlock Text="{Binding UnderReviewCount}" FontSize="20" FontWeight="Bold" Foreground="#F59E0B" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="3" Background="#131B2A" CornerRadius="10" Padding="16,12" Margin="4,0,4,0" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="ECL Intercepts Flagged" FontSize="11" Foreground="#94A3B8" />
+                            <TextBlock Text="{Binding TotalFlaggedCount}" FontSize="20" FontWeight="Bold" Foreground="#EF4444" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="4" Background="#131B2A" CornerRadius="10" Padding="16,12" Margin="8,0,0,0" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="Avg Clearance Latency" FontSize="11" Foreground="#94A3B8" />
+                            <TextBlock Text="{Binding AvgProcessingTime}" FontSize="20" FontWeight="Bold" Foreground="#38BDF8" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ========================================================= -->
+                <!-- VIEW 1: MULTI-GATE MONITORING GRID -->
+                <!-- ========================================================= -->
+                <Grid Grid.Row="1" Visibility="{Binding IsDashboardView, Converter={StaticResource BoolToVisConverter}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,14">
+                        <TextBlock Text="Live Gate Video &amp; Sensor Monitoring Grid" FontSize="18" FontWeight="Bold" Foreground="White" />
+                        <Border Background="#10B981" CornerRadius="4" Padding="6,2" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="LIVE FEED SYNCHRONIZED" FontSize="10" FontWeight="Bold" Foreground="White" />
+                        </Border>
+                    </StackPanel>
+
+                    <ItemsControl Grid.Row="1" ItemsSource="{Binding MonitoredGates}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" Rows="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#131B2A" CornerRadius="12" Margin="6" Padding="16" BorderBrush="#1E293B" BorderThickness="1">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding GateId}" FontSize="15" FontWeight="Bold" Foreground="White" />
+                                                <Border Background="#1E293B" CornerRadius="4" Padding="6,2" Margin="8,0,0,0">
+                                                    <TextBlock Text="{Binding FlightNumber}" FontSize="11" Foreground="#94A3B8" />
+                                                </Border>
+                                            </StackPanel>
+
+                                            <Border HorizontalAlignment="Right" Background="{Binding StatusColor, Converter={StaticResource StringToBrushConverter}}" CornerRadius="4" Padding="8,3">
+                                                <TextBlock Text="{Binding Status}" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                            </Border>
+                                        </Grid>
+
+                                        <Border Grid.Row="1" Background="#0A0F1D" CornerRadius="8" Padding="6" Margin="0,0,0,10" ClipToBounds="True">
+                                            <Grid>
+                                                <Image Source="{Binding LiveFrame}"
+                                                       Stretch="Uniform"
+                                                       Visibility="{Binding HasSignal, Converter={StaticResource BoolToVisConverter}}" />
+
+                                                <StackPanel VerticalAlignment="Center"
+                                                            HorizontalAlignment="Center"
+                                                            Visibility="{Binding NoSignal, Converter={StaticResource BoolToVisConverter}}">
+                                                    <Border Background="#1E293B" CornerRadius="6" Padding="12,6" Margin="0,0,0,6" HorizontalAlignment="Center">
+                                                        <TextBlock Text="NO SIGNAL" FontSize="14" FontWeight="Bold" Foreground="#EF4444" />
+                                                    </Border>
+                                                    <TextBlock Text="No camera frames in last 3s" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+                                                </StackPanel>
+
+                                                <Ellipse Width="9" Height="9"
+                                                         Fill="{Binding SignalDotColor, Converter={StaticResource StringToBrushConverter}}"
+                                                         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" />
+                                            </Grid>
+                                        </Border>
+
+                                        <Grid Grid.Row="2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding CurrentPassenger}" FontSize="13" FontWeight="Bold" Foreground="White" />
+                                                <TextBlock Text="{Binding PassportNumber}" FontSize="11" Foreground="#94A3B8" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                                <TextBlock Text="Updated:" FontSize="10" Foreground="#64748B" />
+                                                <TextBlock Text="{Binding LastUpdated}" FontSize="11" Foreground="#94A3B8" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+
+                <!-- ========================================================= -->
+                <!-- VIEW 2: PRIORITY ALERT QUEUE -->
+                <!-- ========================================================= -->
+                <Grid Grid.Row="1" Visibility="{Binding IsPriorityQueueView, Converter={StaticResource BoolToVisConverter}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                        <TextBlock Text="Border Security Priority Alert Queue" FontSize="18" FontWeight="Bold" Foreground="White" />
+                        <TextBlock Text="DSA Binary Max-Heap: Automatically surfaces Critical threats (ECL hits) first, then older timestamps." 
+                                   FontSize="12" Foreground="#94A3B8" Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <Border Grid.Row="1" Background="#131B2A" CornerRadius="12" BorderBrush="#1E293B" BorderThickness="1" Padding="16">
+                        <DataGrid ItemsSource="{Binding ActiveAlerts}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                                  ColumnHeaderStyle="{StaticResource DarkDataGridColumnHeaderStyle}"
+                                  Background="Transparent" RowBackground="#131B2A" AlternatingRowBackground="#1A2436"
+                                  Foreground="White" BorderThickness="0" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#1E293B">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Priority" Width="95">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{Binding Severity, Converter={StaticResource SeverityBrushConverter}}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left">
+                                                <TextBlock Text="{Binding Severity}" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTextColumn Header="Time" Binding="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}" Width="95" />
+                                <DataGridTextColumn Header="Gate" Binding="{Binding GateId}" Width="75" />
+                                <DataGridTextColumn Header="Passenger Name" Binding="{Binding PassengerName}" Width="160" />
+                                <DataGridTextColumn Header="Passport" Binding="{Binding PassportNumber}" Width="105" />
+                                <DataGridTextColumn Header="Flight" Binding="{Binding FlightNumber}" Width="105" />
+                                <DataGridTextColumn Header="Detected Issue / Flag Reason" Binding="{Binding Reason}" Width="*" />
+
+                                <DataGridTemplateColumn Header="Action" Width="110">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="Review Case" Style="{StaticResource PrimaryGreenButtonStyle}"
+                                                    Padding="10,4" FontSize="11"
+                                                    Command="{Binding DataContext.ReviewCaseCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+
+                <!-- ========================================================= -->
+                <!-- VIEW 3: CASE REVIEW & MANUAL OVERRIDE -->
+                <!-- ========================================================= -->
+                <Grid Grid.Row="1" Visibility="{Binding IsCaseReviewView, Converter={StaticResource BoolToVisConverter}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0">
+                        <Border Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,10"
+                                Visibility="{Binding HasDecisionSuccess, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="{Binding DecisionSuccessMessage}" FontSize="13" FontWeight="SemiBold" Foreground="#A7F3D0" TextWrapping="Wrap" />
+                        </Border>
+
+                        <Border CornerRadius="10" Padding="16,12" Margin="0,0,0,12"
+                                Background="#991B1B"
+                                Visibility="{Binding IsEclAlert, Converter={StaticResource BoolToVisConverter}}">
+                            <StackPanel>
+                                <TextBlock Text="CRITICAL ALERT: EXIT CONTROL LIST (ECL) INTERCEPT REQUIRED" FontSize="14" FontWeight="Bold" Foreground="White" />
+                                <TextBlock Text="Passenger matched against Ministry of Interior / NAB Watchlist. Prepare border security escort." FontSize="12" Foreground="#FEE2E2" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <Border Grid.Row="1" Background="#131B2A" CornerRadius="12" Padding="32" BorderBrush="#1E293B" BorderThickness="1"
+                            Visibility="{Binding NoSelectedAlert, Converter={StaticResource BoolToVisConverter}}">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="✓ All Alerts Reviewed" FontSize="20" FontWeight="Bold" Foreground="#10B981" HorizontalAlignment="Center" />
+                            <TextBlock Text="There are currently no pending alerts in the Priority Queue." FontSize="13" Foreground="#94A3B8" Margin="0,8,0,0" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Row="1" Visibility="{Binding HasSelectedAlert, Converter={StaticResource BoolToVisConverter}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="#131B2A" CornerRadius="12" Padding="20" Margin="0,0,8,0" BorderBrush="#1E293B" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="FACIAL BIOMETRIC VERIFICATION (128-D EMBEDDINGS)" FontSize="11" FontWeight="Bold" Foreground="#34D399" Margin="0,0,0,14" />
+
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Background="#0B111E" CornerRadius="8" Padding="12" Margin="0,0,6,0">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Ellipse Width="80" Height="100" Stroke="#10B981" StrokeThickness="2" Fill="#1E293B" />
+                                            <TextBlock Text="Live Gate Capture" FontSize="11" FontWeight="Bold" Foreground="White" Margin="0,8,0,0" HorizontalAlignment="Center" />
+                                            <TextBlock Text="Liveness: Passed ✓" FontSize="10" Foreground="#34D399" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="1" Background="#0B111E" CornerRadius="8" Padding="12" Margin="6,0,0,0">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Ellipse Width="80" Height="100" Stroke="#3B82F6" StrokeThickness="2" Fill="#1E293B" />
+                                            <TextBlock Text="Passport Photo (NADRA)" FontSize="11" FontWeight="Bold" Foreground="White" Margin="0,8,0,0" HorizontalAlignment="Center" />
+                                            <TextBlock Text="ICAO 9303 Compliant" FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <Border Background="#1A2436" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <Grid>
+                                            <TextBlock Text="Cosine Similarity Score:" FontSize="12" Foreground="#94A3B8" />
+                                            <TextBlock Text="{Binding FormattedBiometricScore}" FontSize="14" FontWeight="Bold" Foreground="#34D399" HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <ProgressBar Value="{Binding SelectedAlert.BiometricScore, Mode=OneWay}" Maximum="1.0" Height="8" Margin="0,8,0,0" Foreground="#10B981" Background="#0B111E" />
+                                        <TextBlock Text="Clearance Threshold: 0.75 (75%)" FontSize="10" Foreground="#64748B" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Background="#131B2A" CornerRadius="12" Padding="20" Margin="8,0,0,0" BorderBrush="#1E293B" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="PASSENGER &amp; SECURITY DOSSIER" FontSize="11" FontWeight="Bold" Foreground="#34D399" Margin="0,0,0,14" />
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Passenger Full Name" FontSize="10" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding SelectedAlert.PassengerName}" FontSize="16" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                        <TextBlock Text="Gate" FontSize="10" Foreground="#64748B" HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding SelectedAlert.GateId}" FontSize="14" FontWeight="Bold" Foreground="#38BDF8" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Passport Number" FontSize="10" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding SelectedAlert.PassportNumber}" FontSize="13" FontWeight="SemiBold" Foreground="White" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Flight Number" FontSize="10" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding SelectedAlert.FlightNumber}" FontSize="13" FontWeight="SemiBold" Foreground="White" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="ECL Status" FontSize="10" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding SelectedAlertEclStatus}" FontSize="12" FontWeight="Bold" Foreground="#FBBF24" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Manifest Status" FontSize="10" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding SelectedAlertManifestStatus}" FontSize="12" FontWeight="Bold" Foreground="#34D399" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border Background="#1A2436" CornerRadius="8" Padding="14" Margin="0,6,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="ALERT REASON &amp; ECL / INCIDENT DETAILS:" FontSize="10" FontWeight="Bold" Foreground="#F59E0B" />
+                                        <TextBlock Text="{Binding SelectedAlert.Reason}" FontSize="13" FontWeight="Bold" Foreground="White" Margin="0,4,0,4" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding SelectedAlertEclDetails}" FontSize="11" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="16" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Border Grid.Row="2" Background="#131B2A" CornerRadius="12" Padding="18,14" Margin="0,14,0,0" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel>
+                            <Border Background="#3B1219" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,0,0,10"
+                                    Visibility="{Binding HasDecisionError, Converter={StaticResource BoolToVisConverter}}">
+                                <TextBlock Text="{Binding DecisionErrorMessage}" Foreground="#FCA5A5" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            </Border>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,18,0">
+                                    <TextBlock Text="Officer Verification Notes / Justification (minimum 10 characters):" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4" />
+                                    <TextBox Text="{Binding OfficerNotesInput, UpdateSourceTrigger=PropertyChanged}"
+                                             Background="#0B111E" Foreground="White" CaretBrush="White" BorderBrush="#334155" BorderThickness="1" Padding="10,8" FontSize="12" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                    <Button Content="FLAG &amp; REJECT"
+                                            Style="{StaticResource DecisionDangerButtonStyle}"
+                                            Command="{Binding FlagAndRejectCommand}"
+                                            IsEnabled="{Binding CanExecuteDecision}"
+                                            Margin="0,0,10,0" Padding="18,10" />
+
+                                    <Button Content="ALLOW CLEARANCE"
+                                            Style="{StaticResource DecisionGreenButtonStyle}"
+                                            Command="{Binding AllowClearanceOverrideCommand}"
+                                            IsEnabled="{Binding CanExecuteDecision}"
+                                            Padding="22,10" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ========================================================= -->
+                <!-- VIEW 4: AUDIT HISTORY -->
+                <!-- ========================================================= -->
+                <Grid Grid.Row="1" Visibility="{Binding IsAuditHistoryView, Converter={StaticResource BoolToVisConverter}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="System Audit Logs &amp; Cryptographic Trail" FontSize="18" FontWeight="Bold" Foreground="White" />
+                            <TextBlock Text="Tamper-evident SHA-256 hash chain from dbo.GATE_AUDIT_LOGS (append-only)." 
+                                       FontSize="12" Foreground="#94A3B8" Margin="0,3,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Content="Verify Chain"
+                                    Style="{StaticResource DecisionGreenButtonStyle}"
+                                    Command="{Binding VerifyChainCommand}"
+                                    IsEnabled="{Binding IsNotVerifyChainBusy}"
+                                    Padding="14,8" FontSize="12" Margin="0,0,8,0" />
+
+                            <Button Content="Export CSV"
+                                    Style="{StaticResource DecisionGreenButtonStyle}"
+                                    Background="#2563EB"
+                                    Command="{Binding ExportCsvCommand}"
+                                    IsEnabled="{Binding CanExecuteExport}"
+                                    Visibility="{Binding CanExportAudit, Converter={StaticResource BoolToVisConverter}}"
+                                    Padding="14,8" FontSize="12" Margin="0,0,8,0" />
+
+                            <Button Content="Export PDF"
+                                    Style="{StaticResource DecisionGreenButtonStyle}"
+                                    Background="#0D9488"
+                                    Command="{Binding ExportPdfCommand}"
+                                    IsEnabled="{Binding CanExecuteExport}"
+                                    Visibility="{Binding CanExportAudit, Converter={StaticResource BoolToVisConverter}}"
+                                    Padding="14,8" FontSize="12" Margin="0,0,8,0" />
+
+                            <Button Content="Refresh"
+                                    Style="{StaticResource PrimaryGreenButtonStyle}"
+                                    Background="#1E293B"
+                                    Command="{Binding RefreshAuditLogsCommand}"
+                                    Padding="14,8" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="1">
+                        <Border Background="#1E293B" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,10"
+                                Visibility="{Binding IsVerifyChainBusy, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="Verifying SHA-256 hash chain in background..." FontSize="13" FontWeight="SemiBold" Foreground="#7DD3FC" />
+                        </Border>
+
+                        <Border Background="#1E293B" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,10"
+                                Visibility="{Binding IsExportBusy, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="Generating audit export file..." FontSize="13" FontWeight="SemiBold" Foreground="#7DD3FC" />
+                        </Border>
+
+                        <Border Background="#064E3B" BorderBrush="#10B981" BorderThickness="1.5" CornerRadius="8" Padding="14,10" Margin="0,0,0,10"
+                                Visibility="{Binding ShowValidChainBanner, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="{Binding VerifyChainResultMessage}" FontSize="15" FontWeight="Bold" Foreground="#A7F3D0" />
+                        </Border>
+
+                        <Border Background="#7F1D1D" BorderBrush="#EF4444" BorderThickness="1.5" CornerRadius="8" Padding="14,10" Margin="0,0,0,10"
+                                Visibility="{Binding ShowBrokenChainBanner, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="{Binding VerifyChainResultMessage}" FontSize="15" FontWeight="Bold" Foreground="#FECACA" />
+                        </Border>
+
+                        <Border Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,10"
+                                Visibility="{Binding HasExportSuccess, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="{Binding ExportSuccessMessage}" FontSize="12" FontWeight="SemiBold" Foreground="#A7F3D0" TextWrapping="Wrap" />
+                        </Border>
+
+                        <Border Background="#3B1219" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,10"
+                                Visibility="{Binding HasAuditLoadError, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="{Binding AuditLoadErrorMessage}" Foreground="#FCA5A5" FontSize="12" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+
+                    <Border Grid.Row="2" Background="#131B2A" CornerRadius="10" BorderBrush="#1E293B" BorderThickness="1" Padding="12" Margin="0,0,0,12">
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Date From (UTC)" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,3" />
+                                <DatePicker SelectedDate="{Binding FilterDateFrom}" Width="125" Background="#F8FAFC" Foreground="#0F172A" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Date To (UTC)" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,3" />
+                                <DatePicker SelectedDate="{Binding FilterDateTo}" Width="125" Background="#F8FAFC" Foreground="#0F172A" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Gate" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,3" />
+                                <ComboBox ItemsSource="{Binding FilterGateOptions}"
+                                          SelectedItem="{Binding SelectedFilterGate}"
+                                          Width="110" Padding="6,4"
+                                          Background="#F8FAFC" Foreground="#0F172A" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Decision" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,3" />
+                                <ComboBox ItemsSource="{Binding FilterDecisionOptions}"
+                                          SelectedItem="{Binding SelectedFilterDecision}"
+                                          Width="185" Padding="6,4"
+                                          Background="#F8FAFC" Foreground="#0F172A" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Passport Number" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,3" />
+                                <TextBox Text="{Binding FilterPassportNumber, UpdateSourceTrigger=PropertyChanged}"
+                                         Width="115" Padding="6,4"
+                                         Background="#0B111E" Foreground="White" CaretBrush="White" BorderBrush="#334155" BorderThickness="1" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,0,12,4">
+                                <TextBlock Text="Officer Badge" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,3" />
+                                <TextBox Text="{Binding FilterOfficerBadge, UpdateSourceTrigger=PropertyChanged}"
+                                         Width="105" Padding="6,4"
+                                         Background="#0B111E" Foreground="White" CaretBrush="White" BorderBrush="#334155" BorderThickness="1" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,4">
+                                <Button Content="Apply"
+                                        Command="{Binding ApplyAuditFilterCommand}"
+                                        Style="{StaticResource PrimaryGreenButtonStyle}"
+                                        Padding="14,5" FontSize="11" Margin="0,0,6,0" />
+
+                                <Button Content="Clear"
+                                        Command="{Binding ClearAuditFilterCommand}"
+                                        Style="{StaticResource PrimaryGreenButtonStyle}"
+                                        Background="#334155"
+                                        Padding="14,5" FontSize="11" />
+                            </StackPanel>
+                        </WrapPanel>
+                    </Border>
+
+                    <Border Grid.Row="3" Background="#131B2A" CornerRadius="12" BorderBrush="#1E293B" BorderThickness="1" Padding="14">
+                        <DataGrid ItemsSource="{Binding AuditLogs}"
+                                  SelectedItem="{Binding SelectedAuditLog, Mode=TwoWay}"
+                                  SelectionMode="Single"
+                                  AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                                  ColumnHeaderStyle="{StaticResource DarkDataGridColumnHeaderStyle}"
+                                  Background="Transparent" RowBackground="#131B2A" AlternatingRowBackground="#1A2436"
+                                  Foreground="White" BorderThickness="0" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#1E293B">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Time (UTC)" Binding="{Binding Timestamp, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" Width="140" />
+                                <DataGridTextColumn Header="Gate" Binding="{Binding GateId}" Width="80" />
+                                <DataGridTextColumn Header="Passport" Binding="{Binding PassportNumber}" Width="100" />
+                                <DataGridTextColumn Header="Decision" Binding="{Binding FinalDecision}" Width="185" />
+                                <DataGridTextColumn Header="Officer Badge" Binding="{Binding OfficerBadgeID}" Width="100" />
+                                <DataGridTextColumn Header="Notes" Binding="{Binding OfficerNotes}" Width="*" />
+                                <DataGridTextColumn Header="Short Hash" Binding="{Binding ShortHash}" Width="95" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+
+                    <Border Grid.Row="4" Background="#131B2A" CornerRadius="10" BorderBrush="#1E293B" BorderThickness="1" Padding="14,10" Margin="0,12,0,0">
+                        <Grid>
+                            <TextBlock Text="Click any audit row above to inspect its full SHA-256 hash and previous hash."
+                                       FontSize="12" Foreground="#64748B"
+                                       Visibility="{Binding NoSelectedAuditLog, Converter={StaticResource BoolToVisConverter}}" />
+
+                            <StackPanel Visibility="{Binding HasSelectedAuditLog, Converter={StaticResource BoolToVisConverter}}">
+                                <TextBlock FontSize="12" FontWeight="Bold" Foreground="#34D399" Margin="0,0,0,6">
+                                    <Run Text="CRYPTOGRAPHIC CHAIN DETAILS — LogID #" />
+                                    <Run Text="{Binding SelectedAuditLog.LogId}" />
+                                    <Run Text=" (" />
+                                    <Run Text="{Binding SelectedAuditLog.PassengerName}" />
+                                    <Run Text=")" />
+                                </TextBlock>
+
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Previous Hash:" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                                    <TextBox Grid.Column="1" Text="{Binding SelectedAuditLog.PreviousHash, Mode=OneWay}"
+                                             IsReadOnly="True" Background="#0B111E" Foreground="#CBD5E1" BorderBrush="#1E293B"
+                                             FontFamily="Consolas" FontSize="11" Padding="6,3" />
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Full SHA-256:" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                                    <TextBox Grid.Column="1" Text="{Binding SelectedAuditLog.FullHash, Mode=OneWay}"
+                                             IsReadOnly="True" Background="#0B111E" Foreground="#34D399" BorderBrush="#1E293B"
+                                             FontFamily="Consolas" FontSize="11" Padding="6,3" />
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ========================================================= -->
+                <!-- VIEW 5: STATISTICS -->
+                <!-- ========================================================= -->
+                <Grid Grid.Row="1" Visibility="{Binding IsStatisticsView, Converter={StaticResource BoolToVisConverter}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Border Clearance Statistics &amp; Analytics" FontSize="18" FontWeight="Bold" Foreground="White" />
+                            <TextBlock Text="Aggregated live from GATE_AUDIT_LOGS (Supervisor &amp; Admin only)." FontSize="12" Foreground="#94A3B8" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Button Content="Refresh"
+                                Command="{Binding RefreshStatisticsCommand}"
+                                Style="{StaticResource PrimaryGreenButtonStyle}"
+                                HorizontalAlignment="Right"
+                                Padding="16,8" FontSize="12" />
+                    </Grid>
+
+                    <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,0,16">
+                        <Border Background="#131B2A" CornerRadius="10" Padding="14,12" Margin="0,0,6,0" BorderBrush="#1E293B" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="Passed (AUTO_CLEARED)" FontSize="10" Foreground="#94A3B8" />
+                                <TextBlock Text="{Binding StatAutoClearedCount}" FontSize="22" FontWeight="Bold" Foreground="#10B981" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#131B2A" CornerRadius="10" Padding="14,12" Margin="3,0,3,0" BorderBrush="#1E293B" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="Flagged (REJECTED)" FontSize="10" Foreground="#94A3B8" />
+                                <TextBlock Text="{Binding StatRejectedCount}" FontSize="22" FontWeight="Bold" Foreground="#F59E0B" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#131B2A" CornerRadius="10" Padding="14,12" Margin="3,0,3,0" BorderBrush="#1E293B" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="ECL Hits (DETAIN)" FontSize="10" Foreground="#94A3B8" />
+                                <TextBlock Text="{Binding StatEclHitsCount}" FontSize="22" FontWeight="Bold" Foreground="#EF4444" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#131B2A" CornerRadius="10" Padding="14,12" Margin="3,0,3,0" BorderBrush="#1E293B" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="Overrides (APPROVED)" FontSize="10" Foreground="#94A3B8" />
+                                <TextBlock Text="{Binding StatOverridesCount}" FontSize="22" FontWeight="Bold" Foreground="#38BDF8" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#131B2A" CornerRadius="10" Padding="14,12" Margin="6,0,0,0" BorderBrush="#1E293B" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="Avg Decision Time" FontSize="10" Foreground="#94A3B8" />
+                                <TextBlock Text="{Binding StatAvgDecisionTime}" FontSize="22" FontWeight="Bold" Foreground="#A78BFA" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="#131B2A" CornerRadius="12" Padding="18" Margin="0,0,8,0" BorderBrush="#1E293B" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                                    <TextBlock Text="Clearance Events Per Gate" FontSize="14" FontWeight="Bold" Foreground="White" />
+                                    <TextBlock Text="{Binding StatTotalEventsCount, StringFormat='Total Audited Events: {0}'}" FontSize="11" Foreground="#64748B" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding GateChartBars}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="85" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="40" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                                                    <Rectangle Grid.Column="1"
+                                                               Width="{Binding BarWidth}"
+                                                               Height="18"
+                                                               RadiusX="4" RadiusY="4"
+                                                               HorizontalAlignment="Left"
+                                                               Fill="{Binding BarColor, Converter={StaticResource StringToBrushConverter}}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Count}" FontSize="12" FontWeight="Bold" Foreground="White" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="1" Background="#131B2A" CornerRadius="12" Padding="18" Margin="8,0,0,0" BorderBrush="#1E293B" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                                    <TextBlock Text="Clearance Events Per Hour (UTC)" FontSize="14" FontWeight="Bold" Foreground="White" />
+                                    <TextBlock Text="Grouped by UTC hour of LogTimestamp" FontSize="11" Foreground="#64748B" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding HourlyChartBars}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="85" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="40" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                                                    <Rectangle Grid.Column="1"
+                                                               Width="{Binding BarWidth}"
+                                                               Height="18"
+                                                               RadiusX="4" RadiusY="4"
+                                                               HorizontalAlignment="Left"
+                                                               Fill="{Binding BarColor, Converter={StaticResource StringToBrushConverter}}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Count}" FontSize="12" FontWeight="Bold" Foreground="White" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <!-- ========================================================= -->
+                <!-- VIEW 6: USERS MANAGEMENT -->
+                <!-- ========================================================= -->
+                <Grid Grid.Row="1" Visibility="{Binding IsUsersView, Converter={StaticResource BoolToVisConverter}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="FIA Officer User Management" FontSize="18" FontWeight="Bold" Foreground="White" />
+                            <TextBlock Text="Admin Only: Create officers, activate/deactivate accounts, reset PBKDF2 passwords, and unlock accounts." FontSize="12" Foreground="#94A3B8" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Button Content="Refresh"
+                                Command="{Binding RefreshUsersCommand}"
+                                Style="{StaticResource PrimaryGreenButtonStyle}"
+                                HorizontalAlignment="Right"
+                                Padding="16,8" FontSize="12" />
+                    </Grid>
+
+                    <StackPanel Grid.Row="1">
+                        <Border Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,10"
+                                Visibility="{Binding HasUserActionSuccess, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="{Binding UserActionSuccessMessage}" Foreground="#A7F3D0" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        </Border>
+
+                        <Border Background="#3B1219" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,10"
+                                Visibility="{Binding HasUserActionError, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="{Binding UserActionErrorMessage}" Foreground="#FCA5A5" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+
+                    <Border Grid.Row="2" Background="#131B2A" CornerRadius="12" BorderBrush="#1E293B" BorderThickness="1" Padding="14">
+                        <DataGrid ItemsSource="{Binding UsersList}"
+                                  SelectedItem="{Binding SelectedUser, Mode=TwoWay}"
+                                  SelectionMode="Single"
+                                  AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                                  ColumnHeaderStyle="{StaticResource DarkDataGridColumnHeaderStyle}"
+                                  Background="Transparent" RowBackground="#131B2A" AlternatingRowBackground="#1A2436"
+                                  Foreground="White" BorderThickness="0" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#1E293B">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Badge ID" Binding="{Binding BadgeID}" Width="105" />
+                                <DataGridTextColumn Header="Full Name" Binding="{Binding FullName}" Width="165" />
+                                <DataGridTextColumn Header="Rank" Binding="{Binding RankTitle}" Width="*" />
+                                <DataGridTextColumn Header="Role" Binding="{Binding Role}" Width="135" />
+                                <DataGridTextColumn Header="Active" Binding="{Binding ActiveDisplay}" Width="75" />
+                                <DataGridTextColumn Header="Locked" Binding="{Binding LockedDisplay}" Width="105" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+
+                    <Grid Grid.Row="3" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="1.4*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="#131B2A" CornerRadius="10" BorderBrush="#1E293B" BorderThickness="1" Padding="14" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="SELECTED OFFICER ACTIONS" FontSize="11" FontWeight="Bold" Foreground="#34D399" Margin="0,0,0,8" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <Button Content="{Binding ToggleUserActiveButtonText}"
+                                            Command="{Binding ToggleUserActiveCommand}"
+                                            IsEnabled="{Binding HasSelectedUser}"
+                                            Style="{StaticResource DecisionDangerButtonStyle}"
+                                            Padding="12,6" FontSize="11" Margin="0,0,8,0" />
+
+                                    <Button Content="Unlock"
+                                            Command="{Binding UnlockUserCommand}"
+                                            IsEnabled="{Binding HasSelectedUser}"
+                                            Style="{StaticResource DecisionGreenButtonStyle}"
+                                            Background="#2563EB"
+                                            Padding="14,6" FontSize="11" />
+                                </StackPanel>
+
+                                <TextBlock Text="Reset Password (min 6 chars):" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,4" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <PasswordBox Grid.Column="0"
+                                                 views:PasswordBoxHelper.BindPassword="True"
+                                                 views:PasswordBoxHelper.BoundPassword="{Binding ResetUserPasswordInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 Background="#0B111E" Foreground="White" CaretBrush="White"
+                                                 BorderBrush="#334155" BorderThickness="1" Padding="8,6" FontSize="12" Margin="0,0,8,0" />
+
+                                    <Button Grid.Column="1"
+                                            Content="Reset Password"
+                                            Command="{Binding ResetUserPasswordCommand}"
+                                            IsEnabled="{Binding HasSelectedUser}"
+                                            Style="{StaticResource DecisionGreenButtonStyle}"
+                                            Padding="12,6" FontSize="11" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Background="#131B2A" CornerRadius="10" BorderBrush="#1E293B" BorderThickness="1" Padding="14" Margin="8,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="ADD NEW OFFICER" FontSize="11" FontWeight="Bold" Foreground="#34D399" Margin="0,0,0,8" />
+
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                        <TextBlock Text="Badge ID" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,2" />
+                                        <TextBox Text="{Binding NewOfficerBadgeId, UpdateSourceTrigger=PropertyChanged}"
+                                                 Background="#0B111E" Foreground="White" CaretBrush="White" BorderBrush="#334155" BorderThickness="1" Padding="6,5" FontSize="12" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Margin="3,0,3,0">
+                                        <TextBlock Text="Full Name" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,2" />
+                                        <TextBox Text="{Binding NewOfficerFullName, UpdateSourceTrigger=PropertyChanged}"
+                                                 Background="#0B111E" Foreground="White" CaretBrush="White" BorderBrush="#334155" BorderThickness="1" Padding="6,5" FontSize="12" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" Margin="6,0,0,0">
+                                        <TextBlock Text="Rank" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,2" />
+                                        <TextBox Text="{Binding NewOfficerRankTitle, UpdateSourceTrigger=PropertyChanged}"
+                                                 Background="#0B111E" Foreground="White" CaretBrush="White" BorderBrush="#334155" BorderThickness="1" Padding="6,5" FontSize="12" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                        <TextBlock Text="Role" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,2" />
+                                        <ComboBox ItemsSource="{Binding RoleOptions}"
+                                                  SelectedItem="{Binding NewOfficerRole}"
+                                                  Background="#F8FAFC" Foreground="#0F172A" Padding="6,5" FontSize="12" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Margin="3,0,8,0">
+                                        <TextBlock Text="Password (min 6 chars)" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,2" />
+                                        <PasswordBox views:PasswordBoxHelper.BindPassword="True"
+                                                     views:PasswordBoxHelper.BoundPassword="{Binding NewOfficerPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                     Background="#0B111E" Foreground="White" CaretBrush="White" BorderBrush="#334155" BorderThickness="1" Padding="6,5" FontSize="12" />
+                                    </StackPanel>
+
+                                    <Button Grid.Column="2"
+                                            Content="Add Officer"
+                                            Command="{Binding AddOfficerCommand}"
+                                            IsEnabled="{Binding IsNotUserActionBusy}"
+                                            Style="{StaticResource DecisionGreenButtonStyle}"
+                                            VerticalAlignment="Bottom"
+                                            Padding="14,7" FontSize="11" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- ============================================================= -->
+            <!-- STANDALONE TEST: RIGHT-SIDE ALERT GENERATOR, CONCURRENCY & BENCHMARK -->
+            <!-- Visible ONLY when IsStandaloneMode == true -->
+            <!-- ============================================================= -->
+            <Border Grid.Column="2"
+                    Width="335"
+                    Background="#131B2A"
+                    BorderBrush="#10B981"
+                    BorderThickness="1,0,0,0"
+                    Padding="14"
+                    Visibility="{Binding IsStandaloneMode, Converter={StaticResource BoolToVisConverter}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Border Background="#064E3B" CornerRadius="6" Padding="8,5" Margin="0,0,0,10">
+                            <TextBlock Text="STANDALONE TEST HARNESS" FontSize="11" FontWeight="Bold" Foreground="#34D399" HorizontalAlignment="Center" />
+                        </Border>
+
+                        <!-- Live Queue Status -->
+                        <Border Background="#0B111E" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="Live Queue Count:" FontSize="11" Foreground="#94A3B8" />
+                                    <TextBlock Text="{Binding UnderReviewCount}" FontSize="14" FontWeight="Bold" Foreground="#F59E0B" HorizontalAlignment="Right" />
+                                </Grid>
+                                <TextBlock Text="{Binding TopAlertSummary}"
+                                           FontSize="11"
+                                           Foreground="#FBBF24"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Alert Generator Buttons -->
+                        <TextBlock Text="ALERT GENERATOR" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,5" />
+
+                        <Button Content="Inject Critical (ECL)"
+                                Command="{Binding InjectCriticalAlertCommand}"
+                                Style="{StaticResource DangerButtonStyle}"
+                                Padding="10,6" FontSize="11" Margin="0,0,0,5" />
+
+                        <Button Content="Inject High (Face mismatch)"
+                                Command="{Binding InjectHighAlertCommand}"
+                                Style="{StaticResource PrimaryGreenButtonStyle}"
+                                Background="#D97706"
+                                Padding="10,6" FontSize="11" Margin="0,0,0,5" />
+
+                        <Button Content="Inject Medium (Manifest)"
+                                Command="{Binding InjectMediumAlertCommand}"
+                                Style="{StaticResource PrimaryGreenButtonStyle}"
+                                Background="#2563EB"
+                                Padding="10,6" FontSize="11" Margin="0,0,0,5" />
+
+                        <Button Content="Inject Low (OCR warning)"
+                                Command="{Binding InjectLowAlertCommand}"
+                                Style="{StaticResource PrimaryGreenButtonStyle}"
+                                Background="#0D9488"
+                                Padding="10,6" FontSize="11" Margin="0,0,0,5" />
+
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0"
+                                    Content="Flood 200 alerts"
+                                    Command="{Binding Flood200AlertsCommand}"
+                                    Style="{StaticResource PrimaryGreenButtonStyle}"
+                                    Padding="8,6" FontSize="11" Margin="0,0,4,0" />
+                            <Button Grid.Column="1"
+                                    Content="Clear queue"
+                                    Command="{Binding ClearQueueCommand}"
+                                    Style="{StaticResource PrimaryGreenButtonStyle}"
+                                    Background="#334155"
+                                    Padding="8,6" FontSize="11" Margin="4,0,0,0" />
+                        </Grid>
+
+                        <!-- Frame Simulator -->
+                        <TextBlock Text="LIVE VIDEO SIMULATOR" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,5" />
+                        <Button Content="{Binding FrameSimulatorButtonText}"
+                                Command="{Binding ToggleFrameSimulatorCommand}"
+                                Style="{StaticResource PrimaryGreenButtonStyle}"
+                                Padding="10,7" FontSize="11" Margin="0,0,0,12" />
+
+                        <!-- 4-Gate Concurrency Test -->
+                        <TextBlock Text="MULTI-THREAD STRESS TEST" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,5" />
+                        <Button Content="4-Gate Concurrency Test"
+                                Command="{Binding RunConcurrencyTestCommand}"
+                                IsEnabled="{Binding IsNotConcurrencyTestBusy}"
+                                Style="{StaticResource DecisionGreenButtonStyle}"
+                                Background="#7C3AED"
+                                Padding="10,7" FontSize="11" Margin="0,0,0,6" />
+
+                        <Border Background="#1E293B" BorderBrush="#A78BFA" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6"
+                                Visibility="{Binding IsConcurrencyTestBusy, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="Running 4 background threads (200 alerts + 200 audit rows)..." FontSize="11" Foreground="#DDD6FE" TextWrapping="Wrap" />
+                        </Border>
+
+                        <Border Background="#064E3B" BorderBrush="#10B981" BorderThickness="1.5" CornerRadius="8" Padding="9" Margin="0,0,0,12"
+                                Visibility="{Binding ConcurrencyPassedBanner, Converter={StaticResource BoolToVisConverter}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ConcurrencyOverallResultText}" FontSize="12" FontWeight="Bold" Foreground="#A7F3D0" Margin="0,0,0,3" />
+                                <TextBlock Text="{Binding ConcurrencyAlertsResultText}" FontSize="10" Foreground="#D1FAE5" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding ConcurrencyAuditResultText}" FontSize="10" Foreground="#D1FAE5" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding ConcurrencyChainResultText}" FontSize="10" FontWeight="SemiBold" Foreground="#34D399" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#7F1D1D" BorderBrush="#EF4444" BorderThickness="1.5" CornerRadius="8" Padding="9" Margin="0,0,0,12"
+                                Visibility="{Binding ConcurrencyFailedBanner, Converter={StaticResource BoolToVisConverter}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ConcurrencyOverallResultText}" FontSize="12" FontWeight="Bold" Foreground="#FECACA" Margin="0,0,0,3" />
+                                <TextBlock Text="{Binding ConcurrencyAlertsResultText}" FontSize="10" Foreground="#FEE2E2" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding ConcurrencyAuditResultText}" FontSize="10" Foreground="#FEE2E2" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding ConcurrencyChainResultText}" FontSize="10" FontWeight="SemiBold" Foreground="#FCA5A5" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- DSA Alert Queue Benchmark -->
+                        <TextBlock Text="DSA MAX-HEAP BENCHMARK" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="0,4,0,5" />
+
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0"
+                                    Content="Run Benchmark"
+                                    Command="{Binding RunBenchmarkCommand}"
+                                    IsEnabled="{Binding IsNotBenchmarkBusy}"
+                                    Style="{StaticResource DecisionGreenButtonStyle}"
+                                    Background="#0284C7"
+                                    Padding="8,7" FontSize="11" Margin="0,0,4,0" />
+                            <Button Grid.Column="1"
+                                    Content="Export Benchmark CSV"
+                                    Command="{Binding ExportBenchmarkCsvCommand}"
+                                    IsEnabled="{Binding CanExportBenchmark}"
+                                    Style="{StaticResource DecisionGreenButtonStyle}"
+                                    Background="#0D9488"
+                                    Padding="6,7" FontSize="10" Margin="4,0,0,0" />
+                        </Grid>
+
+                        <Border Background="#1E293B" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6"
+                                Visibility="{Binding HasBenchmarkProgress, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="{Binding BenchmarkProgressText}" FontSize="11" Foreground="#7DD3FC" TextWrapping="Wrap" />
+                        </Border>
+
+                        <StackPanel Visibility="{Binding HasBenchmarkResults, Converter={StaticResource BoolToVisConverter}}">
+                            <DataGrid ItemsSource="{Binding BenchmarkRows}"
+                                      AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                                      ColumnHeaderStyle="{StaticResource DarkDataGridColumnHeaderStyle}"
+                                      Background="#0B111E" RowBackground="#0B111E" AlternatingRowBackground="#1A2436"
+                                      Foreground="White" BorderBrush="#1E293B" BorderThickness="1"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                      HorizontalGridLinesBrush="#1E293B" Margin="0,0,0,6">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="58" />
+
+                                    <DataGridTemplateColumn Header="Heap ms" Width="78">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="2,2">
+                                                    <TextBlock Text="{Binding HeapSummaryDisplay}" FontSize="11" FontWeight="Bold" Foreground="#34D399" />
+                                                    <TextBlock Text="{Binding HeapP95Display}" FontSize="9" Foreground="#94A3B8" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="List ms" Width="88">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="2,2">
+                                                    <TextBlock Text="{Binding ListSummaryDisplay}" FontSize="11" FontWeight="Bold" Foreground="#FBBF24" />
+                                                    <TextBlock Text="{Binding ListP95Display}" FontSize="9" Foreground="#94A3B8" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTextColumn Header="Speedup" Binding="{Binding SpeedupDisplay}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Border Background="#0B111E" BorderBrush="#10B981" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6">
+                                <TextBlock Text="{Binding BenchmarkSummarySentence}" FontSize="10" Foreground="#A7F3D0" TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+
+                        <Border Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="6" Padding="8"
+                                Visibility="{Binding HasBenchmarkExportStatus, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="{Binding BenchmarkExportStatusMessage}" FontSize="10" Foreground="#A7F3D0" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- ============================================================= -->
+            <!-- TOP-RIGHT CRITICAL ALERT TOAST -->
+            <!-- ============================================================= -->
+            <Border Grid.Column="1"
+                    Panel.ZIndex="99"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Margin="0,16,24,0"
+                    MaxWidth="360"
+                    Background="#7F1D1D"
+                    BorderBrush="#EF4444"
+                    BorderThickness="1.5"
+                    CornerRadius="10"
+                    Padding="14,12"
+                    Visibility="{Binding IsCriticalToastVisible, Converter={StaticResource BoolToVisConverter}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding CriticalToastTitle}"
+                                   FontSize="12"
+                                   FontWeight="Bold"
+                                   Foreground="White" />
+                        <TextBlock Text="{Binding CriticalToastMessage}"
+                                   FontSize="11"
+                                   Foreground="#FECACA"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            Content="✕"
+                            Command="{Binding DismissToastCommand}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Foreground="#FECACA"
+                            FontWeight="Bold"
+                            VerticalAlignment="Top"
+                            Cursor="Hand" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ================================================================= -->
+        <!-- DARK LOGIN PANEL -->
+        <!-- ================================================================= -->
+        <Grid Background="#0B111E"
+              Visibility="{Binding IsLoggedIn, Converter={StaticResource InverseBoolToVisConverter}}">
+            <Border Background="#131B2A"
+                    BorderBrush="#1E293B"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    Width="420"
+                    Padding="32"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,18">
+                        <Border Background="#10B981" CornerRadius="10" Width="44" Height="44" Margin="0,0,12,0">
+                            <TextBlock Text="🛡" FontSize="22" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="PakClear Console" FontSize="22" FontWeight="Bold" Foreground="White" />
+                            <TextBlock Text="FIA OFFICER AUTHENTICATION" FontSize="10" FontWeight="Bold" Foreground="#34D399" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock Text="Sign in with your FIA Badge ID and password to access border gate operations."
+                               FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,22" />
+
+                    <TextBlock Text="Badge ID" FontSize="12" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,6" />
+                    <TextBox Text="{Binding LoginBadgeId, UpdateSourceTrigger=PropertyChanged}"
+                             Background="#0B111E"
+                             Foreground="White"
+                             CaretBrush="White"
+                             BorderBrush="#334155"
+                             BorderThickness="1"
+                             Padding="12,10"
+                             FontSize="14"
+                             Margin="0,0,0,16" />
+
+                    <TextBlock Text="Password" FontSize="12" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,6" />
+                    <PasswordBox views:PasswordBoxHelper.BindPassword="True"
+                                 views:PasswordBoxHelper.BoundPassword="{Binding LoginPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 Background="#0B111E"
+                                 Foreground="White"
+                                 CaretBrush="White"
+                                 BorderBrush="#334155"
+                                 BorderThickness="1"
+                                 Padding="12,10"
+                                 FontSize="14"
+                                 Margin="0,0,0,14" />
+
+                    <Border Background="#3B1219"
+                            BorderBrush="#EF4444"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="10,8"
+                            Margin="0,0,0,14"
+                            Visibility="{Binding HasLoginError, Converter={StaticResource BoolToVisConverter}}">
+                        <TextBlock Text="{Binding LoginErrorMessage}"
+                                   Foreground="#FCA5A5"
+                                   FontSize="12"
+                                   TextWrapping="Wrap" />
+                    </Border>
+
+                    <Button Content="Login to Console"
+                            Style="{StaticResource PrimaryGreenButtonStyle}"
+                            Command="{Binding LoginCommand}"
+                            IsDefault="True"
+                            IsEnabled="{Binding IsNotLoginBusy}"
+                            Padding="16,12"
+                            FontSize="14" />
+
+                    <TextBlock Text="3 incorrect attempts will lock the account for 5 minutes."
+                               FontSize="11" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,14,0,0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

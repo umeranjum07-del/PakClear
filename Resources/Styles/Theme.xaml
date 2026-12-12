@@ -1,0 +1,123 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:conv="clr-namespace:PakClear.Views.Converters">
+
+    <!-- Value Converters -->
+    <conv:BoolToVisibilityConverter x:Key="BoolToVisConverter" />
+    <conv:BoolToVisibilityConverter x:Key="InverseBoolToVisConverter" Invert="True" />
+    <conv:SeverityToBrushConverter x:Key="SeverityBrushConverter" />
+    <conv:StringToColorBrushConverter x:Key="StringToBrushConverter" />
+
+    <!-- Color Palette -->
+    <Color x:Key="PrimaryGreenColor">#0A5C36</Color>
+    <SolidColorBrush x:Key="PrimaryGreenBrush" Color="{StaticResource PrimaryGreenColor}" />
+
+    <Color x:Key="EmeraldAccentColor">#10B981</Color>
+    <SolidColorBrush x:Key="EmeraldAccentBrush" Color="{StaticResource EmeraldAccentColor}" />
+
+    <Color x:Key="MintLightColor">#E6F4EA</Color>
+    <SolidColorBrush x:Key="MintLightBrush" Color="{StaticResource MintLightColor}" />
+
+    <Color x:Key="DarkSlateBgColor">#0B111E</Color>
+    <SolidColorBrush x:Key="DarkSlateBgBrush" Color="{StaticResource DarkSlateBgColor}" />
+
+    <Color x:Key="DarkCardBgColor">#131B2A</Color>
+    <SolidColorBrush x:Key="DarkCardBgBrush" Color="{StaticResource DarkCardBgColor}" />
+
+    <Color x:Key="DarkBorderColor">#1E293B</Color>
+    <SolidColorBrush x:Key="DarkBorderBrush" Color="{StaticResource DarkBorderColor}" />
+
+    <Color x:Key="CriticalRedColor">#EF4444</Color>
+    <SolidColorBrush x:Key="CriticalRedBrush" Color="{StaticResource CriticalRedColor}" />
+
+    <Color x:Key="WarningAmberColor">#F59E0B</Color>
+    <SolidColorBrush x:Key="WarningAmberBrush" Color="{StaticResource WarningAmberColor}" />
+
+    <!-- Modern Button Style (Primary Emerald) -->
+    <Style x:Key="PrimaryGreenButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#0A5C36" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Padding" Value="18,10" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}"
+                            CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="#0D7344" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter Property="Background" Value="#08492B" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Danger Red Button Style -->
+    <Style x:Key="DangerButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#DC2626" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Padding" Value="18,10" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}"
+                            CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="#B91C1C" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Secondary Outline Button Style -->
+    <Style x:Key="OutlineButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#0A5C36" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Padding" Value="18,10" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="BorderBrush" Value="#0A5C36" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="#E6F4EA" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>
