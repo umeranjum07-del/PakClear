@@ -1,8 +1,14 @@
 using System;
+using System.IO;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Emgu.CV;
+using Emgu.CV.CvEnum;
+using Microsoft.Win32;
+using PakClear.Services.Camera;
 using PakClear.DSA.HashTable;
 using PakClear.DSA.PriorityQueue;
 using PakClear.Models;
@@ -52,34 +58,34 @@ namespace PakClear.ViewModels
         public bool IsScanErrorStep => CurrentStep == GateWorkflowStep.ScanError;
 
         // Passenger info
-        private string _passengerName = "Ayesha Khan";
+        private string _passengerName = string.Empty;
         public string PassengerName { get => _passengerName; set => SetProperty(ref _passengerName, value); }
 
-        private string _passportNumber = "PK1029384";
+        private string _passportNumber = string.Empty;
         public string PassportNumber { get => _passportNumber; set => SetProperty(ref _passportNumber, value); }
 
-        private string _nationality = "Pakistani (PAK)";
+        private string _nationality = string.Empty;
         public string Nationality { get => _nationality; set => SetProperty(ref _nationality, value); }
 
-        private string _flightNumber = "PK 301";
+        private string _flightNumber = string.Empty;
         public string FlightNumber { get => _flightNumber; set => SetProperty(ref _flightNumber, value); }
 
-        private string _seatNumber = "14B";
+        private string _seatNumber = string.Empty;
         public string SeatNumber { get => _seatNumber; set => SetProperty(ref _seatNumber, value); }
 
         private string _gateAssigned = "Gate A3";
         public string GateAssigned { get => _gateAssigned; set => SetProperty(ref _gateAssigned, value); }
 
-        private string _destinationAirport = "ISB";
+        private string _destinationAirport = string.Empty;
         public string DestinationAirport { get => _destinationAirport; set => SetProperty(ref _destinationAirport, value); }
 
-        private string _originAirport = "KHI";
+        private string _originAirport = string.Empty;
         public string OriginAirport { get => _originAirport; set => SetProperty(ref _originAirport, value); }
 
-        private string _mrzLine1 = "P<PAK<<AYESHA<KHAN<<<<<<<<<<<<<<<<<<<<<<<<<<";
+        private string _mrzLine1 = string.Empty;
         public string MrzLine1 { get => _mrzLine1; set => SetProperty(ref _mrzLine1, value); }
 
-        private string _mrzLine2 = "PK10293840PAK9804142F3005202<<<<<<<<<<<<<<06";
+        private string _mrzLine2 = string.Empty;
         public string MrzLine2 { get => _mrzLine2; set => SetProperty(ref _mrzLine2, value); }
 
         // Live Verification Checklist
@@ -127,6 +133,16 @@ namespace PakClear.ViewModels
             }
         }
 
+        // Real passport scan (Step C)
+        private bool _useRealBiometrics;
+        private bool _isScanBusy;
+
+        private ImageSource? _passportPhoto;
+        public ImageSource? PassportPhoto { get => _passportPhoto; set => SetProperty(ref _passportPhoto, value); }
+
+        public ICommand CapturePassportCommand { get; }
+        public ICommand UploadPassportCommand { get; }
+
         // Active Embeddings
         private float[] _currentLiveEmbedding = Array.Empty<float>();
         private float[] _currentReferenceEmbedding = Array.Empty<float>();
@@ -160,15 +176,12 @@ namespace PakClear.ViewModels
             ResetCommand = new RelayCommand(ResetWorkflow);
             RetryCommand = new RelayCommand(() => CurrentStep = GateWorkflowStep.ScanPassport);
             SimulateManualScanCommand = new RelayCommand(async () => await ExecutePassportScanAsync());
+            CapturePassportCommand = new RelayCommand(async () => await CapturePassportFromCameraAsync());
+            UploadPassportCommand = new RelayCommand(async () => await UploadPassportImageAsync());
 
             // Listen to Officer Decisions from FIA Console
             GateSyncService.Instance.OfficerDecisionReceived += OnOfficerDecisionReceived;
 
-            // Load default scenario (Legitimate traveler)
-            if (TestScenarios.Count > 0)
-            {
-                SelectedScenario = TestScenarios[0];
-            }
 
             _ = InitializeAsync();
         }
@@ -191,10 +204,138 @@ namespace PakClear.ViewModels
             MrzLine2 = scenario.MrzLine2;
             _currentReferenceEmbedding = scenario.ReferenceEmbedding;
             _currentLiveEmbedding = scenario.LiveEmbedding;
+            _useRealBiometrics = false;
+            PassportPhoto = null;
+        }
+
+        private async Task CapturePassportFromCameraAsync()
+        {
+            if (_isScanBusy) return;
+            Mat frame = CameraService.Instance.GetLatestFrame();
+            if (frame.IsEmpty)
+            {
+                frame.Dispose();
+                StatusMessage = "Camera is not ready. Try again, or upload a passport image.";
+                return;
+            }
+            await AnalyzeRealPassportAsync(frame);
+        }
+
+        private async Task UploadPassportImageAsync()
+        {
+            if (_isScanBusy) return;
+            var dialog = new OpenFileDialog
+            {
+                Title = "Select passport image",
+                Filter = "Images (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp"
+            };
+            if (dialog.ShowDialog() != true) return;
+
+            Mat image = CvInvoke.Imread(dialog.FileName, ImreadModes.ColorBgr);
+            if (image.IsEmpty)
+            {
+                image.Dispose();
+                StatusMessage = "Could not read that image file.";
+                return;
+            }
+            await AnalyzeRealPassportAsync(image);
+        }
+
+        private async Task AnalyzeRealPassportAsync(Mat image)
+        {
+            _isScanBusy = true;
+            CurrentStep = GateWorkflowStep.ScanPassport;
+            StatusMessage = "Reading passport MRZ and checking ICAO checksum...";
+
+            PassportScanResult? scan = null;
+            try
+            {
+                scan = await Task.Run(() => PassportAnalyzer.Analyze(image));
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"Passport scan failed: {ex.Message}";
+            }
+            finally
+            {
+                image.Dispose();
+                _isScanBusy = false;
+            }
+
+            if (scan == null)
+            {
+                if (!StatusMessage.StartsWith("Passport scan failed"))
+                    StatusMessage = "Passport could not be read. Please realign and retry.";
+                return;
+            }
+            if (!scan.IsMrzValid)
+            {
+                string reason = scan.ValidationError ?? string.Empty;
+                bool unreadable = reason.Length == 0
+                    || reason.StartsWith("Invalid MRZ line lengths", StringComparison.OrdinalIgnoreCase)
+                    || reason.StartsWith("No MRZ", StringComparison.OrdinalIgnoreCase);
+                StatusMessage = unreadable
+                    ? "Could not read the passport. Hold the photo page flat and steady in good light, then capture again."
+                    : reason;
+                return;
+            }
+            if (scan.Embedding == null)
+            {
+                StatusMessage = "No face found on the passport photo. Please retry with a clearer image.";
+                return;
+            }
+
+            PassengerName = scan.FullName;
+            PassportNumber = scan.PassportNumber;
+            Nationality = scan.Nationality;
+            MrzLine1 = scan.MrzLine1;
+            MrzLine2 = scan.MrzLine2;
+            _currentReferenceEmbedding = scan.Embedding;
+            _useRealBiometrics = true;
+            PassportPhoto = scan.PhotoJpeg != null ? LoadJpeg(scan.PhotoJpeg) : null;
+
+            var (isManifested, manifest) = _engine.HashTableService.CheckManifest(scan.PassportNumber);
+            if (isManifested && manifest != null)
+            {
+                FlightNumber = manifest.FlightNumber;
+                SeatNumber = manifest.SeatNumber;
+                DestinationAirport = manifest.DestinationAirport;
+                OriginAirport = manifest.OriginAirport;
+            }
+            else
+            {
+                FlightNumber = "Not on manifest";
+                SeatNumber = "-";
+                DestinationAirport = "-";
+                OriginAirport = "-";
+            }
+
+            CurrentStep = GateWorkflowStep.TravelDetails;
+            StatusMessage = "Passport recognized. Please confirm your travel details.";
+        }
+
+        private static BitmapImage? LoadJpeg(byte[] bytes)
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                using var ms = new MemoryStream(bytes);
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.StreamSource = ms;
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private async Task ExecutePassportScanAsync()
         {
+            if (SelectedScenario != null) ApplyScenario(SelectedScenario);
             CurrentStep = GateWorkflowStep.ScanPassport;
             StatusMessage = "Reading passport MRZ and verifying ICAO checksum...";
             await Task.Delay(800); // realistic sensor simulation
@@ -218,6 +359,24 @@ namespace PakClear.ViewModels
 
         private async Task ExecuteFaceCaptureAndVerifyAsync()
         {
+            if (_useRealBiometrics)
+            {
+                StatusMessage = "Capturing your face...";
+                float[]? liveEmbedding = null;
+                using (Mat live = CameraService.Instance.GetLatestFrame())
+                {
+                    if (!live.IsEmpty)
+                        liveEmbedding = await Task.Run(() => _engine.BiometricService.GetEmbedding(live));
+                }
+                if (liveEmbedding == null)
+                {
+                    StatusMessage = "No face detected. Please face the camera and try again.";
+                    CurrentStep = GateWorkflowStep.CaptureFace;
+                    return;
+                }
+                _currentLiveEmbedding = liveEmbedding;
+            }
+
             CurrentStep = GateWorkflowStep.Verifying;
             StatusMessage = "Processing border screening and facial biometric verification...";
 
@@ -279,9 +438,27 @@ namespace PakClear.ViewModels
             }
         }
 
+        private void ClearPassengerData()
+        {
+            PassengerName = string.Empty;
+            PassportNumber = string.Empty;
+            Nationality = string.Empty;
+            FlightNumber = string.Empty;
+            SeatNumber = string.Empty;
+            DestinationAirport = string.Empty;
+            OriginAirport = string.Empty;
+            MrzLine1 = string.Empty;
+            MrzLine2 = string.Empty;
+            PassportPhoto = null;
+            _useRealBiometrics = false;
+            _currentReferenceEmbedding = Array.Empty<float>();
+            _currentLiveEmbedding = Array.Empty<float>();
+        }
+
         public void ResetWorkflow()
         {
             CurrentStep = GateWorkflowStep.Welcome;
+            ClearPassengerData();
             IsCheck1Done = false;
             IsCheck2Done = false;
             IsCheck3Done = false;

@@ -7,6 +7,8 @@ namespace PakClear.Models
         public string Nationality { get; set; } = string.Empty;
         public string DateOfBirth { get; set; } = string.Empty;
         public string ExpiryDate { get; set; } = string.Empty;
+        public string MrzLine1 { get; set; } = string.Empty;
+        public string MrzLine2 { get; set; } = string.Empty;
         public bool IsMrzValid { get; set; }
         public string? ValidationError { get; set; }
         public byte[]? PhotoJpeg { get; set; }

@@ -296,6 +296,9 @@ namespace PakClear.Services.Ocr
             result.FullName = mrz.FullName;
             result.PassportNumber = mrz.PassportNumber;
             result.Nationality = mrz.Nationality;
+            string[] rawMrz = (mrz.RawLines ?? string.Empty).Split('\n');
+            result.MrzLine1 = rawMrz.Length > 0 ? rawMrz[0] : string.Empty;
+            result.MrzLine2 = rawMrz.Length > 1 ? rawMrz[1] : string.Empty;
             result.DateOfBirth = mrz.DateOfBirth?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
             result.ExpiryDate = mrz.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
 

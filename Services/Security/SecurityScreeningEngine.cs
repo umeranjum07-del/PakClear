@@ -136,10 +136,10 @@ namespace PakClear.Services.Security
             }
             else if (!result.BiometricResult.IsMatch)
             {
-                // HIGH THREAT: Biometric Divergence (Cosine Similarity < 0.75)
+                // HIGH THREAT: Biometric Divergence (Euclidean distance above threshold)
                 result.IsCleared = false;
                 result.FinalDecision = "OFFICER_REJECTED";
-                result.SummaryMessage = $"Biometric divergence detected. Similarity: {result.BiometricResult.CosineSimilarityScore:P1} (Threshold: 75%).";
+                result.SummaryMessage = $"Biometric divergence detected. Face distance: {result.BiometricResult.Distance:F2} (limit {AppSettings.MatchDistanceThreshold:F2}).";
 
                 var alert = new AlertCase
                 {
@@ -150,7 +150,7 @@ namespace PakClear.Services.Security
                     Severity = AlertSeverity.High,
                     BiometricScore = result.BiometricResult.CosineSimilarityScore,
                     Reason = "Biometric Similarity Below Threshold",
-                    Details = $"Score: {result.BiometricResult.CosineSimilarityScore:F3} < 0.750 threshold. Live capture does not match passport chip photo."
+                    Details = $"Face distance {result.BiometricResult.Distance:F3} exceeds limit {AppSettings.MatchDistanceThreshold:F2}. Live capture does not match passport photo."
                 };
                 result.GeneratedAlert = alert;
                 _alertQueueService.EnqueueAlert(alert);
