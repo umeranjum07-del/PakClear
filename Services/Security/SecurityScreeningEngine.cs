@@ -68,7 +68,9 @@ namespace PakClear.Services.Security
             string mrzLine1,
             string mrzLine2,
             float[] liveFaceEmbedding,
-            float[] referenceFaceEmbedding)
+            float[] referenceFaceEmbedding,
+            string? passportPhotoPath = null,
+            string? livePhotoPath = null)
         {
             var result = new ScreeningResult();
 
@@ -83,6 +85,8 @@ namespace PakClear.Services.Security
                 var alert = new AlertCase
                 {
                     GateId = gateId,
+                    StoredPhotoPath = passportPhotoPath,
+                    LivePhotoPath = livePhotoPath,
                     PassportNumber = result.MrzResult.PassportNumber,
                     PassengerName = result.MrzResult.FullName,
                     Severity = AlertSeverity.Warning,
@@ -122,11 +126,14 @@ namespace PakClear.Services.Security
                 var alert = new AlertCase
                 {
                     GateId = gateId,
+                    StoredPhotoPath = passportPhotoPath,
+                    LivePhotoPath = livePhotoPath,
                     PassportNumber = passportNo,
                     PassengerName = result.MrzResult.FullName,
                     FlightNumber = manifest?.FlightNumber ?? "UNKNOWN",
                     Severity = AlertSeverity.Critical,
                     BiometricScore = result.BiometricResult.CosineSimilarityScore,
+                    FaceDistance = result.BiometricResult.Distance,
                     Reason = "EXIT CONTROL LIST (ECL) MATCH",
                     Details = $"Issuing Agency: {result.EclEntry.IssuingAgency} | FIR: {result.EclEntry.FirReference} | Category: {result.EclEntry.OffenseCategory} | Action: {result.EclEntry.RestrictionLevel}"
                 };
@@ -144,11 +151,14 @@ namespace PakClear.Services.Security
                 var alert = new AlertCase
                 {
                     GateId = gateId,
+                    StoredPhotoPath = passportPhotoPath,
+                    LivePhotoPath = livePhotoPath,
                     PassportNumber = passportNo,
                     PassengerName = result.MrzResult.FullName,
                     FlightNumber = manifest?.FlightNumber ?? "UNKNOWN",
                     Severity = AlertSeverity.High,
                     BiometricScore = result.BiometricResult.CosineSimilarityScore,
+                    FaceDistance = result.BiometricResult.Distance,
                     Reason = "Biometric Similarity Below Threshold",
                     Details = $"Face distance {result.BiometricResult.Distance:F3} exceeds limit {AppSettings.MatchDistanceThreshold:F2}. Live capture does not match passport photo."
                 };
@@ -166,11 +176,14 @@ namespace PakClear.Services.Security
                 var alert = new AlertCase
                 {
                     GateId = gateId,
+                    StoredPhotoPath = passportPhotoPath,
+                    LivePhotoPath = livePhotoPath,
                     PassportNumber = passportNo,
                     PassengerName = result.MrzResult.FullName,
                     FlightNumber = "NO_MANIFEST",
                     Severity = AlertSeverity.Warning,
                     BiometricScore = result.BiometricResult.CosineSimilarityScore,
+                    FaceDistance = result.BiometricResult.Distance,
                     Reason = "Missing Flight Manifest",
                     Details = "No checked-in boarding pass record found for current airport departure wave."
                 };

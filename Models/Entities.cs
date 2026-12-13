@@ -72,6 +72,7 @@ namespace PakClear.Models
         public string Details { get; set; } = string.Empty;
         public DateTime Timestamp { get; set; } = DateTime.Now;
         public double BiometricScore { get; set; } = 0.0;
+        public double FaceDistance { get; set; } = 0.0;
         public string? StoredPhotoPath { get; set; }
         public string? LivePhotoPath { get; set; }
         public string Status { get; set; } = "PENDING_REVIEW"; // PENDING_REVIEW, APPROVED, REJECTED

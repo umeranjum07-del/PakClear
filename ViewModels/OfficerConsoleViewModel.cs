@@ -492,7 +492,11 @@ namespace PakClear.ViewModels
         public bool HasSelectedAlert => SelectedAlert != null;
         public bool NoSelectedAlert => SelectedAlert == null;
         public bool IsEclAlert => IsAlertEcl(SelectedAlert);
-        public string FormattedBiometricScore => SelectedAlert != null ? $"{Math.Round(SelectedAlert.BiometricScore * 100, 1)}%" : "—";
+        public string FormattedBiometricScore => SelectedAlert == null
+            ? "—"
+            : SelectedAlert.FaceDistance > 0
+                ? $"{SelectedAlert.FaceDistance:F2}  ({(SelectedAlert.FaceDistance <= AppSettings.MatchDistanceThreshold ? "MATCH" : "MISMATCH")})"
+                : $"{Math.Round(SelectedAlert.BiometricScore * 100, 1)}%";
 
         public string SelectedAlertEclStatus =>
             SelectedAlert == null ? "—" : (IsAlertEcl(SelectedAlert) ? "ECL_MATCH_FLAGGED" : "CLEAR");

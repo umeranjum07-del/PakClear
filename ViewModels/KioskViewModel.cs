@@ -136,6 +136,8 @@ namespace PakClear.ViewModels
         // Real passport scan (Step C)
         private bool _useRealBiometrics;
         private bool _isScanBusy;
+        private byte[]? _passportPhotoJpeg;
+        private byte[]? _liveFaceJpeg;
 
         private ImageSource? _passportPhoto;
         public ImageSource? PassportPhoto { get => _passportPhoto; set => SetProperty(ref _passportPhoto, value); }
@@ -292,6 +294,7 @@ namespace PakClear.ViewModels
             MrzLine2 = scan.MrzLine2;
             _currentReferenceEmbedding = scan.Embedding;
             _useRealBiometrics = true;
+            _passportPhotoJpeg = scan.PhotoJpeg;
             PassportPhoto = scan.PhotoJpeg != null ? LoadJpeg(scan.PhotoJpeg) : null;
 
             var (isManifested, manifest) = _engine.HashTableService.CheckManifest(scan.PassportNumber);
@@ -363,10 +366,27 @@ namespace PakClear.ViewModels
             {
                 StatusMessage = "Capturing your face...";
                 float[]? liveEmbedding = null;
+                byte[]? liveJpeg = null;
                 using (Mat live = CameraService.Instance.GetLatestFrame())
                 {
                     if (!live.IsEmpty)
-                        liveEmbedding = await Task.Run(() => _engine.BiometricService.GetEmbedding(live));
+                    {
+                        (liveEmbedding, liveJpeg) = await Task.Run(() =>
+                        {
+                            var bio = _engine.BiometricService;
+                            float[]? emb = bio.GetEmbedding(live);
+                            byte[]? jpg = null;
+                            if (emb != null)
+                            {
+                                var (rect, _) = bio.DetectLargestFace(live);
+                                using Mat? crop = rect.HasValue ? bio.CropFace(live, rect.Value) : null;
+                                using var vb = new Emgu.CV.Util.VectorOfByte();
+                                CvInvoke.Imencode(".jpg", crop is { IsEmpty: false } ? crop : live, vb);
+                                jpg = vb.ToArray();
+                            }
+                            return (emb, jpg);
+                        });
+                    }
                 }
                 if (liveEmbedding == null)
                 {
@@ -375,6 +395,7 @@ namespace PakClear.ViewModels
                     return;
                 }
                 _currentLiveEmbedding = liveEmbedding;
+                _liveFaceJpeg = liveJpeg;
             }
 
             CurrentStep = GateWorkflowStep.Verifying;
@@ -398,8 +419,14 @@ namespace PakClear.ViewModels
             await Task.Delay(600);
             IsCheck4Done = true; // Biometric Match (Cosine Similarity)
 
+            string? passportPhotoPath = null;
+            string? livePhotoPath = null;
+            if (_useRealBiometrics)
+                (passportPhotoPath, livePhotoPath) = SaveCasePhotos();
+
             var screening = await _engine.ScreenPassengerAsync(
-                _gateId, MrzLine1, MrzLine2, _currentLiveEmbedding, _currentReferenceEmbedding);
+                _gateId, MrzLine1, MrzLine2, _currentLiveEmbedding, _currentReferenceEmbedding,
+                passportPhotoPath, livePhotoPath);
 
             LastBiometricScore = screening.BiometricResult.CosineSimilarityScore;
             OnPropertyChanged(nameof(BiometricScorePercentage));
@@ -438,8 +465,36 @@ namespace PakClear.ViewModels
             }
         }
 
+        private (string? passportPath, string? livePath) SaveCasePhotos()
+        {
+            try
+            {
+                string dir = Path.Combine(Path.GetTempPath(), "PakClear", "cases");
+                Directory.CreateDirectory(dir);
+                string id = Guid.NewGuid().ToString("N")[..10];
+                string? passportPath = null, livePath = null;
+                if (_passportPhotoJpeg != null)
+                {
+                    passportPath = Path.Combine(dir, id + "_passport.jpg");
+                    File.WriteAllBytes(passportPath, _passportPhotoJpeg);
+                }
+                if (_liveFaceJpeg != null)
+                {
+                    livePath = Path.Combine(dir, id + "_live.jpg");
+                    File.WriteAllBytes(livePath, _liveFaceJpeg);
+                }
+                return (passportPath, livePath);
+            }
+            catch
+            {
+                return (null, null);
+            }
+        }
+
         private void ClearPassengerData()
         {
+            _passportPhotoJpeg = null;
+            _liveFaceJpeg = null;
             PassengerName = string.Empty;
             PassportNumber = string.Empty;
             Nationality = string.Empty;
