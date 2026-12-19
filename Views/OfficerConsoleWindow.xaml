@@ -11,6 +11,10 @@
         <vm:OfficerConsoleViewModel />
     </Window.DataContext>
 
+    <Window.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding ExitGateFocusCommand}" />
+    </Window.InputBindings>
+
     <Window.Resources>
         <Style x:Key="DecisionGreenButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryGreenButtonStyle}">
             <Style.Triggers>
@@ -205,6 +209,60 @@
             <Setter Property="Foreground" Value="White" />
             <Setter Property="Margin" Value="0,6,0,0" />
         </Style>
+        <!-- Clickable gate tile (opens the full-screen camera view) -->
+        <Style x:Key="GateTileButtonStyle" TargetType="Button">
+            <Setter Property="Margin" Value="6" />
+            <Setter Property="Height" Value="300" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Frame" CornerRadius="13" BorderThickness="2" BorderBrush="Transparent" Background="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="#10B981" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="GhostButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="#334155" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1E293B" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -348,7 +406,8 @@
                 </Grid.RowDefinitions>
 
                 <!-- TOP KPI METRIC CARDS -->
-                <Grid Grid.Row="0" Margin="0,0,0,22">
+                <Grid Grid.Row="0" Margin="0,0,0,22"
+                      Visibility="{Binding IsGateGridVisible, Converter={StaticResource BoolToVisConverter}}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -402,22 +461,29 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,14">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,14"
+                                Visibility="{Binding IsGateGridVisible, Converter={StaticResource BoolToVisConverter}}">
                         <TextBlock Text="Live Gate Monitoring" FontSize="18" FontWeight="Bold" Foreground="White" />
                         <Border Background="#10B981" CornerRadius="4" Padding="6,2" Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="● LIVE" FontSize="10" FontWeight="Bold" Foreground="White" />
                         </Border>
                     </StackPanel>
 
-                    <ItemsControl Grid.Row="1" ItemsSource="{Binding MonitoredGates}">
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsGateGridVisible, Converter={StaticResource BoolToVisConverter}}">
+                    <ItemsControl ItemsSource="{Binding MonitoredGates}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <UniformGrid Columns="2" Rows="2" />
+                                <UniformGrid Columns="2" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="#131B2A" CornerRadius="12" Margin="6" Padding="16" BorderBrush="#1E293B" BorderThickness="1">
+                                <Button Style="{StaticResource GateTileButtonStyle}"
+                                        Command="{Binding DataContext.FocusGateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip="Click to open this gate full screen">
+                                <Border Background="#131B2A" CornerRadius="12" Padding="16" BorderBrush="#1E293B" BorderThickness="1">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -431,6 +497,7 @@
                                                 <Border Background="#1E293B" CornerRadius="4" Padding="6,2" Margin="8,0,0,0">
                                                     <TextBlock Text="{Binding FlightNumber}" FontSize="11" Foreground="#94A3B8" />
                                                 </Border>
+                                                <TextBlock Text="&#xE740;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="#475569" Margin="10,0,0,0" VerticalAlignment="Center" />
                                             </StackPanel>
 
                                             <Border HorizontalAlignment="Right" Background="{Binding StatusColor, Converter={StaticResource StringToBrushConverter}}" CornerRadius="4" Padding="8,3">
@@ -475,9 +542,104 @@
                                         </Grid>
                                     </Grid>
                                 </Border>
+                                </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- ===== FULL-SCREEN GATE VIEW (opens when a gate tile is clicked; Esc / Back returns) ===== -->
+                    <Grid Grid.Row="0" Grid.RowSpan="2"
+                          Visibility="{Binding IsGateFocused, Converter={StaticResource BoolToVisConverter}}">
+                        <Grid DataContext="{Binding FocusedGate}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button Grid.Column="0" Style="{StaticResource GhostButtonStyle}"
+                                        Command="{Binding DataContext.ExitGateFocusCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        ToolTip="Back to all gates (Esc)">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="All gates" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding GateId}" FontSize="22" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
+                                    <Border Background="#1E293B" CornerRadius="4" Padding="8,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding FlightNumber}" FontSize="12" Foreground="#94A3B8" />
+                                    </Border>
+                                    <Border Background="#10B981" CornerRadius="4" Padding="6,2" Margin="10,0,0,0" VerticalAlignment="Center"
+                                            Visibility="{Binding HasSignal, Converter={StaticResource BoolToVisConverter}}">
+                                        <TextBlock Text="● LIVE" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Press Esc to go back" FontSize="11" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Border Background="{Binding StatusColor, Converter={StaticResource StringToBrushConverter}}" CornerRadius="4" Padding="10,4">
+                                        <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="Bold" Foreground="White" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Grid.Row="1" Background="#0A0F1D" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="12" Padding="8" ClipToBounds="True">
+                                <Grid>
+                                    <Image Source="{Binding LiveFrame}" Stretch="Uniform"
+                                           Visibility="{Binding HasSignal, Converter={StaticResource BoolToVisConverter}}" />
+
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                Visibility="{Binding NoSignal, Converter={StaticResource BoolToVisConverter}}">
+                                        <Border Background="#1E293B" CornerRadius="6" Padding="16,8" Margin="0,0,0,8" HorizontalAlignment="Center">
+                                            <TextBlock Text="NO SIGNAL" FontSize="18" FontWeight="Bold" Foreground="#EF4444" />
+                                        </Border>
+                                        <TextBlock Text="No camera frames in the last 3 seconds" FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <Ellipse Width="11" Height="11"
+                                             Fill="{Binding SignalDotColor, Converter={StaticResource StringToBrushConverter}}"
+                                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" />
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Row="2" Background="#131B2A" CornerRadius="12" BorderBrush="#1E293B" BorderThickness="1" Padding="20,14" Margin="0,14,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Passenger" FontSize="10" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding CurrentPassenger}" FontSize="16" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Passport" FontSize="10" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding PassportNumber}" FontSize="14" FontWeight="SemiBold" Foreground="White" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Flight" FontSize="10" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding FlightNumber}" FontSize="14" FontWeight="SemiBold" Foreground="White" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3">
+                                        <TextBlock Text="Last update" FontSize="10" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding LastUpdated}" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Grid>
                 </Grid>
 
                 <!-- ========================================================= -->

@@ -845,6 +845,25 @@ namespace PakClear.ViewModels
         }
         public bool HasUserActionSuccess => !string.IsNullOrWhiteSpace(UserActionSuccessMessage);
 
+        // Full-screen view of a single gate camera (click a gate tile to open, Esc / Back to close)
+        private GateTileViewModel? _focusedGate;
+        public GateTileViewModel? FocusedGate
+        {
+            get => _focusedGate;
+            set
+            {
+                if (SetProperty(ref _focusedGate, value))
+                {
+                    OnPropertyChanged(nameof(IsGateFocused));
+                    OnPropertyChanged(nameof(IsGateGridVisible));
+                }
+            }
+        }
+        public bool IsGateFocused => _focusedGate != null;
+        public bool IsGateGridVisible => _focusedGate == null;
+        public ICommand FocusGateCommand { get; }
+        public ICommand ExitGateFocusCommand { get; }
+
         // Commands
         public ICommand LoginCommand { get; }
         public ICommand LogoutCommand { get; }
@@ -907,6 +926,14 @@ namespace PakClear.ViewModels
             LoginCommand = new RelayCommand(() => _ = ExecuteLoginAsync(), () => !IsLoginBusy);
             LogoutCommand = new RelayCommand(ExecuteLogout);
             SwitchViewCommand = new RelayCommand(ExecuteSwitchView);
+            FocusGateCommand = new RelayCommand(param =>
+            {
+                if (param is GateTileViewModel gate)
+                {
+                    FocusedGate = gate;
+                }
+            });
+            ExitGateFocusCommand = new RelayCommand(() => FocusedGate = null);
 
             ReviewCaseCommand = new RelayCommand(param =>
             {
@@ -990,6 +1017,7 @@ namespace PakClear.ViewModels
             if (mode == OfficerConsoleViewMode.Users && !CanManageUsers)
                 return;
 
+            FocusedGate = null;
             ViewMode = mode;
 
             if (mode == OfficerConsoleViewMode.AuditHistory)
@@ -1179,6 +1207,7 @@ namespace PakClear.ViewModels
         {
             StopFrameSimulator();
             _benchmarkCts?.Cancel();
+            FocusedGate = null;
             IsLoggedIn = false;
             IsCriticalToastVisible = false;
             IsPriorityButtonFlashing = false;
