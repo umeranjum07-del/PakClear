@@ -24,6 +24,7 @@ namespace PakClear.Views.Kiosk
         private int _passportScanAttempts;
         private bool _framePending;
         private bool _isFullScreen;
+        private LivenessMode? _livenessMode;
 
         public KioskShellWindow()
         {
@@ -52,6 +53,7 @@ namespace PakClear.Views.Kiosk
             Closed += (_, _) =>
             {
                 _clockTimer.Stop();
+                StopLiveness();
                 CameraService.Instance.FrameReady -= OnCameraFrame;
                 CameraService.Instance.Release();
                 _officerDecisionService.Dispose();
@@ -173,6 +175,7 @@ namespace PakClear.Views.Kiosk
 
         private void ShowWelcomeScreen()
         {
+            StopLiveness();
             _passportScanAttempts = 0;
             _vm.ResetWorkflow();
             NextScreenPlaceholderView.Visibility = Visibility.Collapsed;
@@ -221,6 +224,37 @@ namespace PakClear.Views.Kiosk
             view.BackRequested += CaptureFaceView_BackRequested;
             view.ContinueRequested += CaptureFaceView_ContinueRequested;
             ShowScreen(view);
+            StartLiveness(view);
+        }
+
+        /// <summary>Starts the real blink (liveness) check on the live camera for the Face Verification step.</summary>
+        private void StartLiveness(CaptureFaceView view)
+        {
+            StopLiveness();
+            _vm.LivenessPassed = false;
+
+            var mode = new LivenessMode(_vm.BiometricService);
+            mode.Updated += snapshot =>
+            {
+                if (snapshot.BlinkDetected)
+                {
+                    _vm.LivenessPassed = true;
+                }
+
+                Dispatcher.BeginInvoke(() => view.SetLiveness(snapshot.FaceFound, snapshot.BlinkDetected), DispatcherPriority.Render);
+            };
+
+            _livenessMode = mode;
+            CameraService.Instance.SetMode(mode);
+        }
+
+        private void StopLiveness()
+        {
+            if (_livenessMode == null) return;
+
+            CameraService.Instance.SetMode(new KioskIdleMode());
+            _livenessMode.Dispose();
+            _livenessMode = null;
         }
 
         private void ShowVerifyingScreen()
@@ -289,6 +323,7 @@ namespace PakClear.Views.Kiosk
 
         private void CaptureFaceView_BackRequested(object? sender, EventArgs e)
         {
+            StopLiveness();
             ShowTravelDetailsScreen();
         }
 
@@ -296,6 +331,7 @@ namespace PakClear.Views.Kiosk
         {
             var view = sender as CaptureFaceView;
             view?.SetBusy(true);
+            StopLiveness(); // release the face detector before capturing the verification photo
 
             string? error = await _vm.CaptureLiveFaceAsync();
             if (error != null)

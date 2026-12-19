@@ -25,6 +25,12 @@ namespace PakClear.ViewModels
         private readonly string _gateId = "Gate A3";
         public string GateId => _gateId;
 
+        /// <summary>Shared face engine (used by the Kiosk's real blink / liveness check).</summary>
+        public FaceBiometricService BiometricService => _engine.BiometricService;
+
+        /// <summary>True once a real blink was detected during Face Verification.</summary>
+        public bool LivenessPassed { get; set; } = true;
+
         // Workflow state
         private GateWorkflowStep _currentStep = GateWorkflowStep.Welcome;
         public GateWorkflowStep CurrentStep
@@ -484,7 +490,7 @@ StatusMessage = "Capturing your face...";
 
             var screening = await _engine.ScreenPassengerAsync(
                 _gateId, MrzLine1, MrzLine2, _currentLiveEmbedding, _currentReferenceEmbedding,
-                passportPhotoPath, livePhotoPath);
+                passportPhotoPath, livePhotoPath, LivenessPassed);
 
             LastBiometricScore = screening.BiometricResult.CosineSimilarityScore;
             OnPropertyChanged(nameof(BiometricScorePercentage));

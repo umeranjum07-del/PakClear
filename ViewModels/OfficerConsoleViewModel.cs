@@ -237,10 +237,21 @@ namespace PakClear.ViewModels
                     OnPropertyChanged(nameof(CanViewStatistics));
                     OnPropertyChanged(nameof(CanManageUsers));
                     OnPropertyChanged(nameof(CanExportAudit));
+                    OnPropertyChanged(nameof(RoleDisplay));
                     RaiseExportStateChanged();
                 }
             }
         }
+
+        /// <summary>Human-friendly role name for the sidebar (SUPERVISOR -> Supervisor, ...).</summary>
+        public string RoleDisplay => (CurrentRole ?? string.Empty).Trim().ToUpperInvariant() switch
+        {
+            "SUPERVISOR" => "Supervisor",
+            "BORDER_OFFICER" => "Border Officer",
+            "ADMIN" => "Administrator",
+            "" => string.Empty,
+            var other => other.Replace('_', ' ')
+        };
 
         public bool CanViewStatistics =>
             string.Equals(CurrentRole, "SUPERVISOR", StringComparison.OrdinalIgnoreCase) ||

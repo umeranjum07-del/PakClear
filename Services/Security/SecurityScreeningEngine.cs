@@ -70,7 +70,8 @@ namespace PakClear.Services.Security
             float[] liveFaceEmbedding,
             float[] referenceFaceEmbedding,
             string? passportPhotoPath = null,
-            string? livePhotoPath = null)
+            string? livePhotoPath = null,
+            bool livenessPassed = true)
         {
             var result = new ScreeningResult();
 
@@ -113,7 +114,7 @@ namespace PakClear.Services.Security
             result.EclLookupMicroseconds = lookupTime;
 
             // STEP 4: Facial Biometric Verification (Cosine Similarity)
-            result.BiometricResult = _biometricService.VerifyFaceMatch(liveFaceEmbedding, referenceFaceEmbedding, simulateBlink: true);
+            result.BiometricResult = _biometricService.VerifyFaceMatch(liveFaceEmbedding, referenceFaceEmbedding, simulateBlink: livenessPassed);
 
             // EVALUATION LOGIC
             if (result.IsOnEclWatchlist && result.EclEntry != null)
@@ -136,6 +137,31 @@ namespace PakClear.Services.Security
                     FaceDistance = result.BiometricResult.Distance,
                     Reason = "EXIT CONTROL LIST (ECL) MATCH",
                     Details = $"Issuing Agency: {result.EclEntry.IssuingAgency} | FIR: {result.EclEntry.FirReference} | Category: {result.EclEntry.OffenseCategory} | Action: {result.EclEntry.RestrictionLevel}"
+                };
+                result.GeneratedAlert = alert;
+                _alertQueueService.EnqueueAlert(alert);
+                GateSyncService.Instance.DispatchAlert(alert);
+            }
+            else if (!result.BiometricResult.LivenessPassed)
+            {
+                // Liveness (blink) check was not completed: never clear the passenger automatically.
+                result.IsCleared = false;
+                result.FinalDecision = "OFFICER_REJECTED";
+                result.SummaryMessage = "Liveness check was not completed (no blink detected).";
+
+                var alert = new AlertCase
+                {
+                    GateId = gateId,
+                    StoredPhotoPath = passportPhotoPath,
+                    LivePhotoPath = livePhotoPath,
+                    PassportNumber = passportNo,
+                    PassengerName = result.MrzResult.FullName,
+                    FlightNumber = manifest?.FlightNumber ?? "UNKNOWN",
+                    Severity = AlertSeverity.High,
+                    BiometricScore = result.BiometricResult.CosineSimilarityScore,
+                    FaceDistance = result.BiometricResult.Distance,
+                    Reason = "Liveness Check Failed",
+                    Details = "No natural blink was detected during face verification."
                 };
                 result.GeneratedAlert = alert;
                 _alertQueueService.EnqueueAlert(alert);

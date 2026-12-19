@@ -43,10 +43,14 @@ namespace PakClear.Services.Camera
             lock (_lifecycleLock)
             {
                 _holders++;
-                _currentMode = mode; // latest window decides the frame-processing mode
 
                 bool running = _captureTask != null && !_captureTask.IsCompleted;
-                if (!running)
+                if (running)
+                {
+                    // Camera already open for another window: keep its current mode, only fill a missing one.
+                    _currentMode ??= mode;
+                }
+                else
                 {
                     StopInternal(); // clean up a loop that ended by itself (e.g. camera error)
                     _currentMode = mode;
@@ -65,6 +69,13 @@ namespace PakClear.Services.Camera
                 if (_holders > 0) _holders--;
                 if (_holders == 0) StopInternal();
             }
+        }
+
+        /// <summary>Switches what the running camera does with each frame (e.g. passport scan, blink check).</summary>
+        public void SetMode(ICameraMode mode)
+        {
+            ArgumentNullException.ThrowIfNull(mode);
+            _currentMode = mode;
         }
 
         // Old API kept so existing callers keep working.
