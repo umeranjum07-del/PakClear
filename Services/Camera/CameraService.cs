@@ -31,27 +31,45 @@ namespace PakClear.Services.Camera
         {
         }
 
-        public void Start(ICameraMode mode)
+        // Number of windows currently using the camera (Kiosk, Console, ...). The camera stays
+        // open until the LAST user releases it, so dual-screen mode (Kiosk + Console) is safe.
+        private int _holders;
+
+        /// <summary>Starts (or joins) the shared camera. Safe to call from several windows.</summary>
+        public void Acquire(ICameraMode mode)
         {
             ArgumentNullException.ThrowIfNull(mode);
 
             lock (_lifecycleLock)
             {
-                StopInternal();
-                _currentMode = mode;
-                _cts = new CancellationTokenSource();
-                var token = _cts.Token;
-                _captureTask = Task.Run(() => CaptureLoop(token), token);
+                _holders++;
+                _currentMode = mode; // latest window decides the frame-processing mode
+
+                bool running = _captureTask != null && !_captureTask.IsCompleted;
+                if (!running)
+                {
+                    StopInternal(); // clean up a loop that ended by itself (e.g. camera error)
+                    _currentMode = mode;
+                    _cts = new CancellationTokenSource();
+                    var token = _cts.Token;
+                    _captureTask = Task.Run(() => CaptureLoop(token), token);
+                }
             }
         }
 
-        public void Stop()
+        /// <summary>Leaves the shared camera. The device is closed when no window uses it any more.</summary>
+        public void Release()
         {
             lock (_lifecycleLock)
             {
-                StopInternal();
+                if (_holders > 0) _holders--;
+                if (_holders == 0) StopInternal();
             }
         }
+
+        // Old API kept so existing callers keep working.
+        public void Start(ICameraMode mode) => Acquire(mode);
+        public void Stop() => Release();
 
         public Mat GetLatestFrame()
         {

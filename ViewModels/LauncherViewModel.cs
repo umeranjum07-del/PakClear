@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using PakClear.Views.Kiosk;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -54,7 +55,7 @@ namespace PakClear.ViewModels
 
         public void LaunchKiosk()
         {
-            var kiosk = new KioskWindow();
+            var kiosk = new KioskShellWindow();
             kiosk.Show();
         }
 
@@ -70,7 +71,7 @@ namespace PakClear.ViewModels
             var screenHeight = SystemParameters.PrimaryScreenHeight;
 
             // Kiosk on Left Half
-            var kiosk = new KioskWindow
+            var kiosk = new KioskShellWindow
             {
                 Width = screenWidth * 0.48,
                 Height = screenHeight * 0.90,

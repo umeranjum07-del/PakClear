@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
@@ -23,6 +23,7 @@ namespace PakClear.ViewModels
     {
         private readonly SecurityScreeningEngine _engine;
         private readonly string _gateId = "Gate A3";
+        public string GateId => _gateId;
 
         // Workflow state
         private GateWorkflowStep _currentStep = GateWorkflowStep.Welcome;
@@ -139,6 +140,12 @@ namespace PakClear.ViewModels
         private byte[]? _passportPhotoJpeg;
         private byte[]? _liveFaceJpeg;
 
+        private string _dateOfBirth = string.Empty;
+        public string DateOfBirth { get => _dateOfBirth; set => SetProperty(ref _dateOfBirth, value); }
+
+        private string _departureTimeText = string.Empty;
+        public string DepartureTimeText { get => _departureTimeText; set => SetProperty(ref _departureTimeText, value); }
+
         private ImageSource? _passportPhoto;
         public ImageSource? PassportPhoto { get => _passportPhoto; set => SetProperty(ref _passportPhoto, value); }
 
@@ -210,6 +217,30 @@ namespace PakClear.ViewModels
             PassportPhoto = null;
         }
 
+        public async Task<string?> ScanPassportFromCameraAsync()
+        {
+            if (_isScanBusy) return "Scanner is busy. Please wait.";
+            Mat frame = CameraService.Instance.GetLatestFrame();
+            if (frame.IsEmpty)
+            {
+                frame.Dispose();
+                return "Camera is not ready. Please try again.";
+            }
+            return await AnalyzeRealPassportAsync(frame);
+        }
+
+        public async Task<string?> ScanPassportFromFileAsync(string path)
+        {
+            if (_isScanBusy) return "Scanner is busy. Please wait.";
+            Mat image = CvInvoke.Imread(path, ImreadModes.ColorBgr);
+            if (image.IsEmpty)
+            {
+                image.Dispose();
+                return "Could not read that image file.";
+            }
+            return await AnalyzeRealPassportAsync(image);
+        }
+
         private async Task CapturePassportFromCameraAsync()
         {
             if (_isScanBusy) return;
@@ -243,7 +274,7 @@ namespace PakClear.ViewModels
             await AnalyzeRealPassportAsync(image);
         }
 
-        private async Task AnalyzeRealPassportAsync(Mat image)
+        private async Task<string?> AnalyzeRealPassportAsync(Mat image)
         {
             _isScanBusy = true;
             CurrentStep = GateWorkflowStep.ScanPassport;
@@ -268,7 +299,7 @@ namespace PakClear.ViewModels
             {
                 if (!StatusMessage.StartsWith("Passport scan failed"))
                     StatusMessage = "Passport could not be read. Please realign and retry.";
-                return;
+                return StatusMessage;
             }
             if (!scan.IsMrzValid)
             {
@@ -279,12 +310,12 @@ namespace PakClear.ViewModels
                 StatusMessage = unreadable
                     ? "Could not read the passport. Hold the photo page flat and steady in good light, then capture again."
                     : reason;
-                return;
+                return StatusMessage;
             }
             if (scan.Embedding == null)
             {
                 StatusMessage = "No face found on the passport photo. Please retry with a clearer image.";
-                return;
+                return StatusMessage;
             }
 
             PassengerName = scan.FullName;
@@ -292,6 +323,7 @@ namespace PakClear.ViewModels
             Nationality = scan.Nationality;
             MrzLine1 = scan.MrzLine1;
             MrzLine2 = scan.MrzLine2;
+            DateOfBirth = DateTime.TryParse(scan.DateOfBirth, out var dob) ? dob.ToString("dd MMM yyyy") : scan.DateOfBirth;
             _currentReferenceEmbedding = scan.Embedding;
             _useRealBiometrics = true;
             _passportPhotoJpeg = scan.PhotoJpeg;
@@ -304,6 +336,8 @@ namespace PakClear.ViewModels
                 SeatNumber = manifest.SeatNumber;
                 DestinationAirport = manifest.DestinationAirport;
                 OriginAirport = manifest.OriginAirport;
+                GateAssigned = manifest.GateAssigned;
+                DepartureTimeText = "Departs " + manifest.DepartureTime.ToString("dd MMM, HH:mm");
             }
             else
             {
@@ -311,10 +345,13 @@ namespace PakClear.ViewModels
                 SeatNumber = "-";
                 DestinationAirport = "-";
                 OriginAirport = "-";
+                DepartureTimeText = string.Empty;
             }
 
             CurrentStep = GateWorkflowStep.TravelDetails;
             StatusMessage = "Passport recognized. Please confirm your travel details.";
+
+            return null;
         }
 
         private static BitmapImage? LoadJpeg(byte[] bytes)
@@ -362,42 +399,59 @@ namespace PakClear.ViewModels
 
         private async Task ExecuteFaceCaptureAndVerifyAsync()
         {
-            if (_useRealBiometrics)
+            string? error = await CaptureLiveFaceAsync();
+            if (error != null)
             {
-                StatusMessage = "Capturing your face...";
-                float[]? liveEmbedding = null;
-                byte[]? liveJpeg = null;
-                using (Mat live = CameraService.Instance.GetLatestFrame())
-                {
-                    if (!live.IsEmpty)
-                    {
-                        (liveEmbedding, liveJpeg) = await Task.Run(() =>
-                        {
-                            var bio = _engine.BiometricService;
-                            float[]? emb = bio.GetEmbedding(live);
-                            byte[]? jpg = null;
-                            if (emb != null)
-                            {
-                                var (rect, _) = bio.DetectLargestFace(live);
-                                using Mat? crop = rect.HasValue ? bio.CropFace(live, rect.Value) : null;
-                                using var vb = new Emgu.CV.Util.VectorOfByte();
-                                CvInvoke.Imencode(".jpg", crop is { IsEmpty: false } ? crop : live, vb);
-                                jpg = vb.ToArray();
-                            }
-                            return (emb, jpg);
-                        });
-                    }
-                }
-                if (liveEmbedding == null)
-                {
-                    StatusMessage = "No face detected. Please face the camera and try again.";
-                    CurrentStep = GateWorkflowStep.CaptureFace;
-                    return;
-                }
-                _currentLiveEmbedding = liveEmbedding;
-                _liveFaceJpeg = liveJpeg;
+                StatusMessage = error;
+                CurrentStep = GateWorkflowStep.CaptureFace;
+                return;
             }
 
+            await RunScreeningAsync(null);
+        }
+
+        /// <summary>Captures the live face from the camera. Returns null on success, or a user-facing error.</summary>
+        public async Task<string?> CaptureLiveFaceAsync()
+        {
+            if (!_useRealBiometrics) return null;
+
+StatusMessage = "Capturing your face...";
+            float[]? liveEmbedding = null;
+            byte[]? liveJpeg = null;
+            using (Mat live = CameraService.Instance.GetLatestFrame())
+            {
+                if (!live.IsEmpty)
+                {
+                    (liveEmbedding, liveJpeg) = await Task.Run(() =>
+                    {
+                        var bio = _engine.BiometricService;
+                        float[]? emb = bio.GetEmbedding(live);
+                        byte[]? jpg = null;
+                        if (emb != null)
+                        {
+                            var (rect, _) = bio.DetectLargestFace(live);
+                            using Mat? crop = rect.HasValue ? bio.CropFace(live, rect.Value) : null;
+                            using var vb = new Emgu.CV.Util.VectorOfByte();
+                            CvInvoke.Imencode(".jpg", crop is { IsEmpty: false } ? crop : live, vb);
+                            jpg = vb.ToArray();
+                        }
+                        return (emb, jpg);
+                    });
+                }
+            }
+            if (liveEmbedding == null)
+            {
+                return "No face detected. Please face the camera and try again.";
+            }
+            _currentLiveEmbedding = liveEmbedding;
+            _liveFaceJpeg = liveJpeg;
+            
+            return null;
+        }
+
+        /// <summary>Runs ECL, manifest and face screening. Returns true when the passenger is cleared.</summary>
+        public async Task<bool> RunScreeningAsync(IProgress<int>? stepProgress)
+        {
             CurrentStep = GateWorkflowStep.Verifying;
             StatusMessage = "Processing border screening and facial biometric verification...";
 
@@ -409,15 +463,19 @@ namespace PakClear.ViewModels
             // Progressive check animation
             await Task.Delay(600);
             IsCheck1Done = true; // Passport Authenticity
+            stepProgress?.Report(1);
 
             await Task.Delay(600);
             IsCheck2Done = true; // Flight Manifest
+            stepProgress?.Report(2);
 
             await Task.Delay(600);
             IsCheck3Done = true; // ECL Watchlist Screening (O(1) Hash Table)
+            stepProgress?.Report(3);
 
             await Task.Delay(600);
-            IsCheck4Done = true; // Biometric Match (Cosine Similarity)
+            IsCheck4Done = true; // Biometric Match (face distance)
+            stepProgress?.Report(4);
 
             string? passportPhotoPath = null;
             string? livePhotoPath = null;
@@ -435,6 +493,7 @@ namespace PakClear.ViewModels
             {
                 StatusMessage = "Cleared! Welcome to your flight.";
                 CurrentStep = GateWorkflowStep.Cleared;
+                return true;
             }
             else
             {
@@ -442,6 +501,7 @@ namespace PakClear.ViewModels
                 ReferenceCaseCode = screening.GeneratedAlert?.CaseId ?? "PC-" + new Random().Next(1000, 9999);
                 StatusMessage = "Security verification flagged. FIA officer assistance summoned.";
                 CurrentStep = GateWorkflowStep.FlaggedHold;
+                return false;
             }
         }
 
@@ -505,6 +565,8 @@ namespace PakClear.ViewModels
             MrzLine1 = string.Empty;
             MrzLine2 = string.Empty;
             PassportPhoto = null;
+            DateOfBirth = string.Empty;
+            DepartureTimeText = string.Empty;
             _useRealBiometrics = false;
             _currentReferenceEmbedding = Array.Empty<float>();
             _currentLiveEmbedding = Array.Empty<float>();
