@@ -33,7 +33,8 @@ namespace PakClear.ViewModels
         CaseReview = 2,
         AuditHistory = 3,
         Statistics = 4,
-        Users = 5
+        Users = 5,
+        EclWatchlist = 6
     }
 
     public class GateTileViewModel : ViewModelBase
@@ -236,6 +237,7 @@ namespace PakClear.ViewModels
                 {
                     OnPropertyChanged(nameof(CanViewStatistics));
                     OnPropertyChanged(nameof(CanManageUsers));
+                    OnPropertyChanged(nameof(CanManageEcl));
                     OnPropertyChanged(nameof(CanExportAudit));
                     OnPropertyChanged(nameof(RoleDisplay));
                     RaiseExportStateChanged();
@@ -258,6 +260,11 @@ namespace PakClear.ViewModels
             string.Equals(CurrentRole, "ADMIN", StringComparison.OrdinalIgnoreCase);
 
         public bool CanManageUsers =>
+            string.Equals(CurrentRole, "ADMIN", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>ECL (Exit Control List) maintenance is a supervisory task: Supervisor and Admin only.</summary>
+        public bool CanManageEcl =>
+            string.Equals(CurrentRole, "SUPERVISOR", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(CurrentRole, "ADMIN", StringComparison.OrdinalIgnoreCase);
 
         public bool CanExportAudit =>
@@ -290,6 +297,7 @@ namespace PakClear.ViewModels
                     OnPropertyChanged(nameof(IsAuditHistoryView));
                     OnPropertyChanged(nameof(IsStatisticsView));
                     OnPropertyChanged(nameof(IsUsersView));
+                    OnPropertyChanged(nameof(IsEclView));
                 }
             }
         }
@@ -300,6 +308,21 @@ namespace PakClear.ViewModels
         public bool IsAuditHistoryView => ViewMode == OfficerConsoleViewMode.AuditHistory;
         public bool IsStatisticsView => ViewMode == OfficerConsoleViewMode.Statistics && CanViewStatistics;
         public bool IsUsersView => ViewMode == OfficerConsoleViewMode.Users && CanManageUsers;
+        public bool IsEclView => ViewMode == OfficerConsoleViewMode.EclWatchlist && CanManageEcl;
+
+        // ECL watchlist section (created when a Supervisor/Admin opens it, dropped on logout)
+        private EclManagementViewModel? _eclManager;
+        public EclManagementViewModel? EclManager
+        {
+            get => _eclManager;
+            private set => SetProperty(ref _eclManager, value);
+        }
+
+        private void DisposeEclManager()
+        {
+            EclManager?.CancelBackgroundWork();
+            EclManager = null;
+        }
 
         // Top KPI Counters
         private int _activeGatesCount = 4;
@@ -1017,6 +1040,9 @@ namespace PakClear.ViewModels
             if (mode == OfficerConsoleViewMode.Users && !CanManageUsers)
                 return;
 
+            if (mode == OfficerConsoleViewMode.EclWatchlist && !CanManageEcl)
+                return;
+
             FocusedGate = null;
             ViewMode = mode;
 
@@ -1032,6 +1058,13 @@ namespace PakClear.ViewModels
             {
                 _ = LoadUsersAsync();
             }
+            else if (mode == OfficerConsoleViewMode.EclWatchlist)
+            {
+                if (EclManager == null)
+                    EclManager = new EclManagementViewModel(CurrentBadgeId);
+                else
+                    _ = EclManager.LoadAsync();
+            }
         }
 
         public void Cleanup()
@@ -1042,6 +1075,7 @@ namespace PakClear.ViewModels
             _noSignalTimer?.Stop();
             StopFrameSimulator();
             _benchmarkCts?.Cancel();
+            DisposeEclManager();
             _flashCts?.Cancel();
             _toastCts?.Cancel();
         }
@@ -1207,6 +1241,7 @@ namespace PakClear.ViewModels
         {
             StopFrameSimulator();
             _benchmarkCts?.Cancel();
+            DisposeEclManager();
             FocusedGate = null;
             IsLoggedIn = false;
             IsCriticalToastVisible = false;

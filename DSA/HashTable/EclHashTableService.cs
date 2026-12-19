@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using PakClear.Models;
@@ -93,6 +93,12 @@ namespace PakClear.DSA.HashTable
             return false;
         }
 
+        public void Clear()
+        {
+            _buckets = new HashNode?[_capacity];
+            _count = 0;
+        }
+
         public bool ContainsKey(TKey key)
         {
             return TryGet(key, out _);
@@ -142,6 +148,7 @@ namespace PakClear.DSA.HashTable
         public void LoadEclData(IEnumerable<EclWatchlistEntry> entries)
         {
             _eclTable.Clear();
+            _educationalEclTable.Clear();
             foreach (var entry in entries)
             {
                 if (entry.IsActive)

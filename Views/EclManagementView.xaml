@@ -1,0 +1,495 @@
+<UserControl x:Class="PakClear.Views.EclManagementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+
+        <!-- ===== Tabs ===== -->
+        <Style TargetType="TabItem">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Bd" Padding="16,9" Margin="0,0,6,0" CornerRadius="8" Background="Transparent"
+                                BorderBrush="Transparent" BorderThickness="0,0,0,2" Cursor="Hand">
+                            <ContentPresenter ContentSource="Header" TextElement.FontWeight="SemiBold" TextElement.FontSize="12" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#14302A" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#10B981" />
+                                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="White" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="False">
+                                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="#94A3B8" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsSelected" Value="False" />
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="#1A2436" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== Dark grid ===== -->
+        <Style x:Key="EclGridHeader" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#1E293B" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="BorderBrush" Value="#334155" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+        </Style>
+
+        <Style x:Key="EclGridCell" TargetType="DataGridCell">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Background="Transparent" Padding="10,0">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="EclGridRow" TargetType="DataGridRow">
+            <Setter Property="Foreground" Value="White" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive}" Value="False">
+                    <Setter Property="Foreground" Value="#64748B" />
+                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#1F2B40" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#14302A" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Plain read-only grid rows (benchmark and change log) -->
+        <Style x:Key="EclPlainRow" TargetType="DataGridRow">
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <!-- ===== Form controls ===== -->
+        <Style x:Key="EclFieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="Margin" Value="0,12,0,4" />
+        </Style>
+
+        <Style x:Key="EclTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#0B111E" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="CaretBrush" Value="White" />
+            <Setter Property="BorderBrush" Value="#334155" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="9,7" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+
+        <Style x:Key="EclOutlineButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="#334155" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1A2436" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="EclCard" TargetType="Border">
+            <Setter Property="Background" Value="#131B2A" />
+            <Setter Property="BorderBrush" Value="#1E293B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Exit Control List (ECL)" FontSize="18" FontWeight="Bold" Foreground="White" />
+                <TextBlock Text="Watchlist used by every e-Gate for screening. Changes apply immediately and are logged against your badge."
+                           FontSize="12" Foreground="#94A3B8" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0">
+
+            <!-- ===================== WATCHLIST TAB ===================== -->
+            <TabItem Header="Watchlist">
+                <Grid Margin="0,12,0,0">
+
+                    <!-- LIST PAGE -->
+                    <Grid Visibility="{Binding IsEditorOpen, Converter={StaticResource InverseBoolToVisConverter}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Toolbar -->
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Style="{StaticResource EclTextBox}" MaxWidth="360" HorizontalAlignment="Left" Width="320"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Search by passport number, CNIC, name, agency or offense" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="Refresh" Style="{StaticResource EclOutlineButton}" Margin="0,0,8,0"
+                                        Command="{Binding RefreshCommand}" />
+                                <Button Content="Import CSV" Style="{StaticResource EclOutlineButton}" Margin="0,0,8,0"
+                                        Click="ImportCsv_Click" />
+                                <Button Content="+ Add entry" Style="{StaticResource PrimaryGreenButtonStyle}" Padding="16,8" FontSize="12"
+                                        Command="{Binding AddCommand}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Table -->
+                        <Border Grid.Row="1" Style="{StaticResource EclCard}" Padding="10">
+                            <DataGrid ItemsSource="{Binding EntriesView}" SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
+                                      AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                                      HeadersVisibility="Column" RowHeaderWidth="0" RowHeight="42"
+                                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#1E293B"
+                                      Background="Transparent" RowBackground="#131B2A" AlternatingRowBackground="#1A2436"
+                                      Foreground="White" BorderThickness="0" CanUserAddRows="False"
+                                      ColumnHeaderStyle="{StaticResource EclGridHeader}"
+                                      CellStyle="{StaticResource EclGridCell}"
+                                      RowStyle="{StaticResource EclGridRow}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Passport" Binding="{Binding PassportNumber}" Width="100" />
+                                    <DataGridTextColumn Header="Full name" Binding="{Binding FullName}" Width="*" MinWidth="140" />
+                                    <DataGridTextColumn Header="CNIC" Binding="{Binding CNIC}" Width="130" />
+                                    <DataGridTextColumn Header="Agency" Binding="{Binding IssuingAgency}" Width="100" />
+                                    <DataGridTextColumn Header="Offense" Binding="{Binding OffenseCategory}" Width="140" />
+                                    <DataGridTextColumn Header="Restriction" Binding="{Binding RestrictionLevel}" Width="165">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="Foreground" Value="#FBBF24" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding RestrictionLevel}" Value="OFFLOAD_AND_DETAIN">
+                                                        <Setter Property="Foreground" Value="#F87171" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding RestrictionLevel}" Value="TRAVEL_BAN">
+                                                        <Setter Property="Foreground" Value="#60A5FA" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTemplateColumn Header="Status" Width="80">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock FontWeight="SemiBold" VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="Removed" />
+                                                            <Setter Property="Foreground" Value="#64748B" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                    <Setter Property="Text" Value="Active" />
+                                                                    <Setter Property="Foreground" Value="#34D399" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+
+                        <!-- Row actions -->
+                        <Grid Grid.Row="2" Margin="0,10,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Edit selected" Style="{StaticResource EclOutlineButton}" Margin="0,0,8,0"
+                                        Command="{Binding EditCommand}" IsEnabled="{Binding HasSelection}" />
+                                <Button Content="Remove selected" Padding="14,8" FontSize="12" Margin="0,0,8,0" Click="Remove_Click">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource DangerButtonStyle}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedIsActive}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="Restore selected" Click="Restore_Click">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource EclOutlineButton}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedIsInactive}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <CheckBox Content="Show removed" Foreground="#CBD5E1" VerticalAlignment="Center"
+                                          IsChecked="{Binding ShowInactive}" />
+                                <TextBlock Text="{Binding CountsText}" Foreground="#94A3B8" FontSize="12"
+                                           VerticalAlignment="Center" Margin="14,0,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ADD / EDIT PAGE -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisConverter}}">
+                        <Border Style="{StaticResource EclCard}" Padding="22" MaxWidth="780" HorizontalAlignment="Left">
+                            <StackPanel>
+                                <TextBlock Text="{Binding EditorTitle}" FontSize="16" FontWeight="Bold" Foreground="White" />
+                                <TextBlock Text="Fields marked * are required." FontSize="11" Foreground="#94A3B8" Margin="0,2,0,0" />
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                        <TextBlock Text="PASSPORT NUMBER *" Style="{StaticResource EclFieldLabel}" />
+                                        <TextBox Style="{StaticResource EclTextBox}" Text="{Binding EditPassport, UpdateSourceTrigger=PropertyChanged}"
+                                                 CharacterCasing="Upper" MaxLength="12" />
+
+                                        <TextBlock Text="CNIC (optional)" Style="{StaticResource EclFieldLabel}" />
+                                        <TextBox Style="{StaticResource EclTextBox}" Text="{Binding EditCnic, UpdateSourceTrigger=PropertyChanged}" MaxLength="15"
+                                                 ToolTip="Format 12345-1234567-1" />
+
+                                        <TextBlock Text="OFFENSE CATEGORY *" Style="{StaticResource EclFieldLabel}" />
+                                        <TextBox Style="{StaticResource EclTextBox}" Text="{Binding EditOffense, UpdateSourceTrigger=PropertyChanged}" MaxLength="150" />
+
+                                        <TextBlock Text="RESTRICTION LEVEL *" Style="{StaticResource EclFieldLabel}" />
+                                        <ComboBox Padding="9,7" FontSize="13" Background="#F8FAFC" Foreground="#0F172A"
+                                                  ItemsSource="{Binding RestrictionLevels}" SelectedItem="{Binding EditRestriction}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                        <TextBlock Text="FULL NAME *" Style="{StaticResource EclFieldLabel}" />
+                                        <TextBox Style="{StaticResource EclTextBox}" Text="{Binding EditFullName, UpdateSourceTrigger=PropertyChanged}" MaxLength="150" />
+
+                                        <TextBlock Text="ISSUING AGENCY *" Style="{StaticResource EclFieldLabel}" />
+                                        <ComboBox IsEditable="True" Padding="9,7" FontSize="13" Background="#F8FAFC" Foreground="#0F172A"
+                                                  ItemsSource="{Binding AgencySuggestions}" Text="{Binding EditAgency, UpdateSourceTrigger=PropertyChanged}" />
+
+                                        <TextBlock Text="FIR / CASE REFERENCE *" Style="{StaticResource EclFieldLabel}" />
+                                        <TextBox Style="{StaticResource EclTextBox}" Text="{Binding EditFir, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" />
+
+                                        <TextBlock Style="{StaticResource EclFieldLabel}" Text="WHAT THE RESTRICTION MEANS" />
+                                        <TextBlock Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap"
+                                                   Text="OFFLOAD_AND_DETAIN: stop and hand to FIA.  INTERROGATE_ONLY: question before release.  TRAVEL_BAN: court or ministry order." />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="NOTES (optional)" Style="{StaticResource EclFieldLabel}" />
+                                <TextBox Style="{StaticResource EclTextBox}" Text="{Binding EditNotes, UpdateSourceTrigger=PropertyChanged}"
+                                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" VerticalScrollBarVisibility="Auto" />
+
+                                <TextBlock Text="{Binding FormError}" Foreground="#FCA5A5" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Button Content="Save" Style="{StaticResource PrimaryGreenButtonStyle}" Padding="26,9" FontSize="12"
+                                            Command="{Binding SaveCommand}" />
+                                    <Button Content="Cancel" Style="{StaticResource EclOutlineButton}" Margin="8,0,0,0" Padding="20,9"
+                                            Command="{Binding CancelCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- ===================== BENCHMARK TAB ===================== -->
+            <TabItem Header="Lookup benchmark">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                    <StackPanel>
+                        <Border Style="{StaticResource EclCard}" Padding="20">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Why the ECL uses a hash table" FontSize="15" FontWeight="Bold" Foreground="White" />
+                                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#94A3B8" Margin="0,4,0,0"
+                                                   Text="Every passenger is checked against the watchlist. A hash table finds a passport in constant time, O(1); scanning a list takes O(N), which grows with the list. The test builds synthetic lists of 1,000 to 1,000,000 records and times lookups (half existing, half missing passports)." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Export CSV" Style="{StaticResource EclOutlineButton}" Margin="0,0,8,0"
+                                                Click="ExportBenchmark_Click" />
+                                        <Button Content="Run benchmark" Style="{StaticResource PrimaryGreenButtonStyle}" Padding="18,8" FontSize="12"
+                                                Command="{Binding RunBenchmarkCommand}" IsEnabled="{Binding CanRunBenchmark}" />
+                                    </StackPanel>
+                                </Grid>
+                                <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding BenchmarkPercent}" Margin="0,16,0,6"
+                                             Foreground="#10B981" Background="#1E293B" BorderThickness="0" />
+                                <TextBlock Text="{Binding BenchmarkStatus}" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource EclCard}" Padding="10" Margin="0,12,0,0"
+                                Visibility="{Binding HasBenchmarkResults, Converter={StaticResource BoolToVisConverter}}">
+                            <DataGrid ItemsSource="{Binding BenchmarkRows}" AutoGenerateColumns="False" IsReadOnly="True"
+                                      HeadersVisibility="Column" RowHeaderWidth="0" RowHeight="38" CanUserAddRows="False"
+                                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#1E293B"
+                                      Background="Transparent" RowBackground="#131B2A" AlternatingRowBackground="#1A2436"
+                                      Foreground="White" BorderThickness="0"
+                                      ColumnHeaderStyle="{StaticResource EclGridHeader}" CellStyle="{StaticResource EclGridCell}"
+                                      RowStyle="{StaticResource EclPlainRow}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="List size" Binding="{Binding NLabel}" Width="*" />
+                                    <DataGridTextColumn Header="Hash table (avg)" Binding="{Binding HashLabel}" Width="*" />
+                                    <DataGridTextColumn Header="Linear scan (avg)" Binding="{Binding LinearLabel}" Width="*" />
+                                    <DataGridTextColumn Header="Speedup" Binding="{Binding SpeedupLabel}" Width="*" />
+                                    <DataGridTextColumn Header="Lookups (hash / linear)" Binding="{Binding HashLookups}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+
+                        <Border Style="{StaticResource EclCard}" Padding="20" Margin="0,12,0,0"
+                                Visibility="{Binding HasBenchmarkResults, Converter={StaticResource BoolToVisConverter}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Rectangle Width="14" Height="14" Fill="#10B981" RadiusX="3" RadiusY="3" />
+                                    <TextBlock Text="Hash table  O(1)" FontSize="12" Foreground="#E2E8F0" Margin="6,0,18,0" />
+                                    <Rectangle Width="14" Height="14" Fill="#EF4444" RadiusX="3" RadiusY="3" />
+                                    <TextBlock Text="Linear scan  O(N)" FontSize="12" Foreground="#E2E8F0" Margin="6,0,18,0" />
+                                </StackPanel>
+                                <TextBlock Text="Bar length uses a log scale (the real gap is much larger)." FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4" />
+                                <ItemsControl ItemsSource="{Binding BenchmarkRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="120" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding NLabel}" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Rectangle Height="16" Width="{Binding HashBarWidth}" Fill="#10B981" RadiusX="3" RadiusY="3" />
+                                                        <TextBlock Text="{Binding HashLabel}" FontSize="12" Foreground="#E2E8F0" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                        <Rectangle Height="16" Width="{Binding LinearBarWidth}" Fill="#EF4444" RadiusX="3" RadiusY="3" />
+                                                        <TextBlock Text="{Binding LinearLabel}" FontSize="12" Foreground="#E2E8F0" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ===================== CHANGE LOG TAB ===================== -->
+            <TabItem Header="Change log">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock Text="Every add, edit, removal, restore and CSV import is recorded with the officer's badge ID (newest first)."
+                                   FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,110,0" />
+                        <Button Content="Refresh" Style="{StaticResource EclOutlineButton}" HorizontalAlignment="Right"
+                                Command="{Binding RefreshCommand}" />
+                    </Grid>
+
+                    <Border Grid.Row="1" Style="{StaticResource EclCard}" Padding="10">
+                        <DataGrid ItemsSource="{Binding ChangeLogRows}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  HeadersVisibility="Column" RowHeaderWidth="0" RowHeight="38" CanUserAddRows="False"
+                                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#1E293B"
+                                  Background="Transparent" RowBackground="#131B2A" AlternatingRowBackground="#1A2436"
+                                  Foreground="White" BorderThickness="0"
+                                  ColumnHeaderStyle="{StaticResource EclGridHeader}" CellStyle="{StaticResource EclGridCell}"
+                                  RowStyle="{StaticResource EclPlainRow}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="When" Binding="{Binding WhenText}" Width="165" />
+                                <DataGridTextColumn Header="Officer (badge)" Binding="{Binding ChangedBy}" Width="130" />
+                                <DataGridTextColumn Header="Action" Binding="{Binding ActionText}" Width="120" />
+                                <DataGridTextColumn Header="Passport" Binding="{Binding PassportNumber}" Width="110" />
+                                <DataGridTextColumn Header="Full name" Binding="{Binding FullName}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- Status bar -->
+        <Grid Grid.Row="2" Margin="2,10,0,0">
+            <StackPanel Orientation="Horizontal">
+                <Ellipse Width="9" Height="9" Margin="0,0,7,0" VerticalAlignment="Center">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="#EF4444" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsDatabaseOnline}" Value="True">
+                                    <Setter Property="Fill" Value="#10B981" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <TextBlock Text="{Binding StatusMessage}" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock HorizontalAlignment="Right" Foreground="#64748B" FontSize="11" VerticalAlignment="Center"
+                       Text="{Binding SignedInAs, StringFormat='Changes recorded as {0}'}" />
+        </Grid>
+    </Grid>
+</UserControl>

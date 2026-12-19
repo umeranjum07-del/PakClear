@@ -4,6 +4,7 @@ using PakClear.Database;
 using PakClear.DSA.HashTable;
 using PakClear.DSA.PriorityQueue;
 using PakClear.Models;
+using PakClear.Services.Ecl;
 using PakClear.Services.Biometrics;
 using PakClear.Services.Ocr;
 
@@ -42,6 +43,25 @@ namespace PakClear.Services.Security
             _hashTableService = hashTableService;
             _biometricService = biometricService;
             _alertQueueService = alertQueueService;
+
+            // When the ECL is edited in the Officer Console, reload the in-memory hash table.
+            EclChangeNotifier.Changed += OnEclChanged;
+        }
+
+        private async void OnEclChanged()
+        {
+            try
+            {
+                if (await DatabaseConnection.TestConnectionAsync())
+                {
+                    var list = await DatabaseConnection.GetAllEclEntriesAsync();
+                    _hashTableService.LoadEclData(list);
+                }
+            }
+            catch
+            {
+                // Keep the previous in-memory list if the reload fails.
+            }
         }
 
         public async Task InitializeAsync()

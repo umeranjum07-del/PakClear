@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using PakClear.Services.Camera;
 using PakClear.ViewModels;
 
@@ -9,6 +10,7 @@ namespace PakClear.Views
     public partial class OfficerConsoleWindow : Window
     {
         private readonly ConsoleCameraBridge _cameraBridge = new();
+        private bool _isFullScreen;
 
         public OfficerConsoleWindow() : this(isStandaloneMode: false)
         {
@@ -24,6 +26,19 @@ namespace PakClear.Views
                 Title = "PakClear — FIA Officer Console (Standalone Test Mode)";
             }
 
+            // Keep the console inside the visible screen and open it maximised.
+            // (A fixed 820 px height is taller than many laptop screens, which pushed the
+            //  title bar off-screen so the window could not be moved or resized.)
+            var workArea = SystemParameters.WorkArea;
+            MinWidth = 960;
+            MinHeight = 600;
+            Width = Math.Min(Width, workArea.Width);
+            Height = Math.Min(Height, workArea.Height);
+            WindowState = WindowState.Maximized;
+
+            // F11 switches fullscreen on/off (same as the Kiosk).
+            PreviewKeyDown += OnPreviewKeyDown;
+
             if (DataContext is OfficerConsoleViewModel vm)
             {
                 vm.IsStandaloneMode = isStandaloneMode;
@@ -31,6 +46,17 @@ namespace PakClear.Views
 
             Loaded += (_, _) => _cameraBridge.Start();
             Closed += OnWindowClosed;
+        }
+
+        private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.F11) return;
+
+            _isFullScreen = !_isFullScreen;
+            WindowStyle = _isFullScreen ? WindowStyle.None : WindowStyle.SingleBorderWindow;
+            WindowState = WindowState.Normal;
+            WindowState = WindowState.Maximized;
+            e.Handled = true;
         }
 
         private void OnWindowClosed(object? sender, EventArgs e)

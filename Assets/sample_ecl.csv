@@ -1,0 +1,6 @@
+﻿PassportNumber,CNIC,FullName,OffenseCategory,IssuingAgency,FirReference,RestrictionLevel,ReasonNotes
+PK7712001,35202-1111111-1,Imran Sheikh,Financial Crime,NAB,NAB-REF-2026/101,OFFLOAD_AND_DETAIN,Pending reference in the accountability court
+PK7712002,42101-2222222-3,Nadia Rauf,Human Trafficking,FIA-HQ,FIA-HT-2026/044,OFFLOAD_AND_DETAIN,Wanted for questioning
+PK7712003,,Hamza Qureshi,Court Restraint,Supreme Court,SC-CP-2026/312,TRAVEL_BAN,Travel restricted by court order
+PK7712004,61101-4444444-5,Saad Malik,Narcotics,Anti-Narcotics Force,ANF-2026/077,INTERROGATE_ONLY,
+PK7712005,37405-5555555-7,"Rashid, Tariq",Terror Financing,Interpol,INT-RN-2026/905,OFFLOAD_AND_DETAIN,"Interpol red notice, contact Islamabad NCB"
