@@ -1,4 +1,4 @@
-# PakClear — Next-Gen AI-Powered Airport Immigration & e-Gate Verification System
+﻿# PakClear — Next-Gen AI-Powered Airport Immigration & e-Gate Verification System
 
 **Course:** Software Engineering / Data Structures & Algorithms (DSA)  
 **Institution:** University of Engineering and Technology (UET) — Institute of Data Science  
@@ -45,7 +45,7 @@ PakClear is built on a high-concurrency **Dual-Window WPF Desktop Architecture**
 +------------v------------+                         +------------v------------+
 |  AI Biometric & OCR     |                         |  Data Structures (DSA)  |
 |  - ICAO Doc 9303 Mod-10 |                         |  - Hash Table: O(1) ECL |
-|  - 128-d Cosine Sim     |                         |  - Max-Heap Priority Q  |
+|  - 128-d Face Distance  |                         |  - Max-Heap Priority Q  |
 +------------+------------+                         +------------+------------+
              |                                                   |
              +-------------------------+-------------------------+
@@ -72,7 +72,7 @@ PakClear is built on a high-concurrency **Dual-Window WPF Desktop Architecture**
 - **Algorithm:** Binary Max-Heap with $O(\log N)$ Enqueue and Dequeue operations.
 - **Priority Scoring Model:**
   - **Critical (Score: 100):** Exit Control List (ECL) match (NAB, FIA, Interpol) $\to$ Bubbled directly to the top of the FIA officer's inspection queue.
-  - **High (Score: 70):** Biometric face mismatch (Cosine similarity $S_C < 0.75$) or liveness failure.
+  - **High (Score: 70):** Biometric face mismatch (face distance $d > 0.50$) or liveness failure.
   - **Medium (Score: 40):** Flight manifest discrepancy (wrong gate / unconfirmed flight).
   - **Low (Score: 10):** Minor document OCR warning.
 
@@ -88,9 +88,10 @@ PakClear is built on a high-concurrency **Dual-Window WPF Desktop Architecture**
 ### 2. 128-Dimensional Facial Biometric Verification
 - **File:** `PakClear.Services.Biometrics.FaceBiometricService`
 - **Vector Model:** 128-dimensional floating point embedding vector corresponding to Dlib / FaceNet deep neural network representations.
-- **Cosine Similarity Metric:**
-  $$\text{Cosine Similarity} = S_C = \frac{\mathbf{u} \cdot \mathbf{v}}{\|\mathbf{u}\| \|\mathbf{v}\|} = \frac{\sum_{i=1}^{128} u_i v_i}{\sqrt{\sum_{i=1}^{128} u_i^2} \sqrt{\sum_{i=1}^{128} v_i^2}}$$
-- **Operational Threshold:** $S_C \ge 0.75$ (75% match threshold as defined in proposal).
+- **Matching Metric (Euclidean distance):**
+  $$d(\mathbf{u},\mathbf{v}) = \|\mathbf{u}-\mathbf{v}\| = \sqrt{\sum_{i=1}^{128} (u_i - v_i)^2}$$
+- **Operational Threshold:** $d \le 0.50$ is a match (`AppSettings.MatchDistanceThreshold`). Calibrated on our own test photos: same person $0.29$ to $0.37$, closest different person $0.61$, others $0.67$ to $0.94$. Cosine similarity is still computed and reported for reference, but raw cosine of Dlib embeddings did not separate people well (same person $0.963$ vs different $0.889$), so the decision uses distance.
+- **Liveness:** real blink detection from the 68 facial landmarks (Eye Aspect Ratio over a sliding window) so a printed photo cannot pass.
 
 ---
 
@@ -144,8 +145,8 @@ Under the bottom bar of the Passenger Kiosk, select from the built-in test scena
 2. **Scenario 2 (ECL Watchlist Suspect — Tariq Mehmood):**
    - Passport: `PK9918234` | Offense: NAB High-Value Financial Crime FIR-4412/2024
    - *Result:* **CRITICAL ALERT** $\to$ Gate remains locked $\to$ Case pops to top of Officer Console Priority Queue $\to$ Officer reviews side-by-side face comparison and clicks `FLAG & REJECT / DISPATCH ESCORT`.
-3. **Scenario 3 (Biometric Impostor — 52% Similarity):**
-   - Impostor using legitimate passport $\to$ Cosine similarity $0.52 < 0.75$.
+3. **Scenario 3 (Biometric Impostor — face distance 0.74):**
+   - Impostor using legitimate passport $\to$ face distance $0.74 > 0.50$.
    - *Result:* **FLAGGED (HOLD)** $\to$ Sent to Officer Console $\to$ Officer inspects physical document and can click `ALLOW CLEARANCE (OVERRIDE)` or `FLAG & REJECT`.
 4. **Scenario 4 (Flight Manifest Discrepancy):**
    - Passenger at wrong gate or unmanifested flight.

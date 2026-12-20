@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Drawing;
@@ -76,7 +76,7 @@ namespace PakClear.ViewModels
         private string _databaseModeColor = "#F59E0B";
         public string DatabaseModeColor { get => _databaseModeColor; set => SetProperty(ref _databaseModeColor, value); }
 
-        private string _statusMessage = "Module D ready. B-Tree and Min-Heap indexes synchronized.";
+        private string _statusMessage = "Ready. Bookings and departures are up to date.";
         public string StatusMessage { get => _statusMessage; set => SetProperty(ref _statusMessage, value); }
 
         // Summary KPIs
@@ -377,7 +377,7 @@ namespace PakClear.ViewModels
         {
             await _manifestService.ReloadAsync();
             App.Current?.Dispatcher.Invoke(RefreshViewsFromService);
-            StatusMessage = "Manifest records, B-Tree index, and Min-Heap departure board refreshed.";
+            StatusMessage = "Bookings and departure board refreshed.";
         }
 
         private void RefreshViewsFromService()
@@ -756,7 +756,7 @@ namespace PakClear.ViewModels
             }
 
             RefreshGateDashboard(allManifests);
-            StatusMessage = $"Simulated {pushed} random passengers arriving across gate FIFO queues.";
+            StatusMessage = $"Simulated {pushed} passengers arriving at the gates.";
         }
 
         private string GenerateRandomPnr(HashSet<string> usedPnrs)
@@ -789,7 +789,7 @@ namespace PakClear.ViewModels
             var next = _manifestService.DequeueNextPassengerAtGate(SelectedGateCard.GateId);
             if (next == null)
             {
-                StatusMessage = $"{SelectedGateCard.GateId} FIFO queue is already empty.";
+                StatusMessage = $"No passengers are waiting at {SelectedGateCard.GateId}.";
                 return;
             }
 
@@ -922,7 +922,7 @@ namespace PakClear.ViewModels
         {
             if (string.IsNullOrWhiteSpace(OcrExtractedPnr))
             {
-                OcrMatchedManifestSummary = "Enter a 6-character PNR to match against the manifest B-Tree.";
+                OcrMatchedManifestSummary = "Enter the 6-character booking reference (PNR) to verify it against the manifest.";
                 return;
             }
 
@@ -930,9 +930,9 @@ namespace PakClear.ViewModels
             if (match != null)
             {
                 OcrMatchedManifestSummary =
-                    $"MATCHED in B-Tree: PNR {match.PNR} | Flight {match.FlightNumber} ({match.OriginAirport}->{match.DestinationAirport}) | " +
+                    $"MATCHED: PNR {match.PNR} | Flight {match.FlightNumber} ({match.OriginAirport}->{match.DestinationAirport}) | " +
                     $"Seat {match.SeatNumber} | Passport {match.PassportNumber} | Gate {match.GateAssigned} | Status {match.BoardingStatus}";
-                StatusMessage = $"Manual/OCR PNR {match.PNR} matched in O(log N) B-Tree.";
+                StatusMessage = $"Booking {match.PNR} found in the manifest.";
             }
             else
             {

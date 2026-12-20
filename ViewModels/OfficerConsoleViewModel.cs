@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -1285,6 +1285,7 @@ namespace PakClear.ViewModels
                 Severity = AlertSeverity.Critical,
                 Timestamp = baseTime,
                 BiometricScore = 0.942,
+                FaceDistance = 0.28,
                 Reason = "EXIT CONTROL LIST (ECL) MATCH",
                 Details = "Supreme Court / NAB FIR-4412/2024. Offense: Financial Crime & Money Laundering. Action: OFFLOAD AND DETAIN."
             };
@@ -1299,8 +1300,9 @@ namespace PakClear.ViewModels
                 Severity = AlertSeverity.High,
                 Timestamp = baseTime.AddSeconds(20),
                 BiometricScore = 0.541,
-                Reason = "Biometric Similarity Below Threshold (54.1%)",
-                Details = "Cosine similarity divergence exceeds 0.25 tolerance. Secondary passport inspection mandated."
+                FaceDistance = 0.71,
+                Reason = "Face does not match the passport photo (distance 0.71)",
+                Details = "Face distance exceeds the 0.50 limit. Secondary passport inspection required."
             };
 
             var manifestAlert = new AlertCase
@@ -1313,6 +1315,7 @@ namespace PakClear.ViewModels
                 Severity = AlertSeverity.Warning,
                 Timestamp = baseTime.AddSeconds(40),
                 BiometricScore = 0.910,
+                FaceDistance = 0.31,
                 Reason = "Gate Manifest Discrepancy",
                 Details = "Passenger ticket is assigned to Terminal 2 Gate B4, but attempted clearance at Terminal 1 Gate A4."
             };
@@ -2078,6 +2081,7 @@ namespace PakClear.ViewModels
                         Severity = AlertSeverity.Critical,
                         Timestamp = DateTime.Now,
                         BiometricScore = 0.910,
+                        FaceDistance = 0.31,
                         Reason = "EXIT CONTROL LIST (ECL) MATCH",
                         Details = "Interpol Red Notice INTERPOL-RD-2023-889. Agency: Interpol / FIA Anti-Narcotics. Action: OFFLOAD_AND_DETAIN."
                     },
@@ -2091,8 +2095,9 @@ namespace PakClear.ViewModels
                         Severity = AlertSeverity.High,
                         Timestamp = DateTime.Now,
                         BiometricScore = 0.520,
-                        Reason = "Biometric Face Mismatch (52.0% < 75%)",
-                        Details = "128-d cosine similarity failed verification threshold. Manual officer inspection required."
+                        FaceDistance = 0.74,
+                        Reason = "Face mismatch (distance 0.74, limit 0.50)",
+                        Details = "Face distance exceeds the 0.50 limit. Manual officer inspection required."
                     },
                     AlertSeverity.Warning => new AlertCase
                     {
@@ -2104,6 +2109,7 @@ namespace PakClear.ViewModels
                         Severity = AlertSeverity.Warning,
                         Timestamp = DateTime.Now,
                         BiometricScore = 0.920,
+                        FaceDistance = 0.30,
                         Reason = "Manifest Discrepancy — No Booking at Gate 04",
                         Details = "Passenger has no valid QR 615 boarding record at this gate. Refer to airline desk."
                     },
@@ -2117,6 +2123,7 @@ namespace PakClear.ViewModels
                         Severity = AlertSeverity.Info,
                         Timestamp = DateTime.Now,
                         BiometricScore = 0.935,
+                        FaceDistance = 0.29,
                         Reason = "OCR Checksum Warning — Low MRZ Contrast",
                         Details = "Passport MRZ required second OCR pass due to glare. Verify document visually."
                     }
