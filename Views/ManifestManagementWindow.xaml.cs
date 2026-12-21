@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using Microsoft.Win32;
 using PakClear.ViewModels;
 
@@ -13,6 +13,7 @@ namespace PakClear.Views
         public ManifestManagementWindow(ManifestManagementViewModel viewModel)
         {
             InitializeComponent();
+            WindowFit.ToWorkArea(this);
             DataContext = viewModel;
         }
 

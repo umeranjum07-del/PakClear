@@ -67,26 +67,32 @@ namespace PakClear.ViewModels
 
         public void LaunchDualWindow()
         {
-            var screenWidth = SystemParameters.PrimaryScreenWidth;
-            var screenHeight = SystemParameters.PrimaryScreenHeight;
+            Rect area = SystemParameters.WorkArea;
+            double gap = 8;
+            double halfWidth = (area.Width - gap * 3) / 2;
+            double height = area.Height - gap * 2;
 
-            // Kiosk on Left Half
+            // Kiosk on the left half
             var kiosk = new KioskShellWindow
             {
-                Width = screenWidth * 0.48,
-                Height = screenHeight * 0.90,
-                Left = 10,
-                Top = 40
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                WindowState = WindowState.Normal,
+                Width = halfWidth,
+                Height = height,
+                Left = area.Left + gap,
+                Top = area.Top + gap
             };
             kiosk.Show();
 
-            // Officer Console on Right Half
+            // Officer Console on the right half (normal, not maximised, so both stay visible)
             var console = new OfficerConsoleWindow
             {
-                Width = screenWidth * 0.50,
-                Height = screenHeight * 0.90,
-                Left = screenWidth * 0.49,
-                Top = 40
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                WindowState = WindowState.Normal,
+                Width = halfWidth,
+                Height = height,
+                Left = area.Left + gap * 2 + halfWidth,
+                Top = area.Top + gap
             };
             console.Show();
         }

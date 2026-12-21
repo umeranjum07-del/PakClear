@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 
 namespace PakClear.Views
 {
@@ -7,6 +7,7 @@ namespace PakClear.Views
         public LauncherWindow()
         {
             InitializeComponent();
+            WindowFit.ToWorkArea(this);
         }
     }
 }

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using PakClear.ViewModels;
 
 namespace PakClear.Views
@@ -12,6 +12,7 @@ namespace PakClear.Views
         public GateDashboardWindow(ManifestManagementViewModel viewModel)
         {
             InitializeComponent();
+            WindowFit.ToWorkArea(this);
             DataContext = viewModel;
         }
     }

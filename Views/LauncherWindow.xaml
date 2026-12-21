@@ -1,4 +1,4 @@
-<Window x:Class="PakClear.Views.LauncherWindow"
+﻿<Window x:Class="PakClear.Views.LauncherWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:PakClear.ViewModels"
@@ -100,18 +100,6 @@
                                TextWrapping="Wrap" Margin="0,4,0,18" MinHeight="34" />
                     <Button Content="Open manifest" Style="{StaticResource PrimaryGreenButtonStyle}"
                             Command="{Binding LaunchManifestModuleCommand}" />
-                    <Grid Margin="0,8,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Button Grid.Column="0" Content="Flight board" Style="{StaticResource OutlineButtonStyle}"
-                                Padding="6,5" FontSize="11" Margin="0,0,4,0"
-                                Command="{Binding LaunchManifestModuleCommand}" CommandParameter="FlightBoard" />
-                        <Button Grid.Column="1" Content="Gate dashboard" Style="{StaticResource OutlineButtonStyle}"
-                                Padding="6,5" FontSize="11" Margin="4,0,0,0"
-                                Command="{Binding LaunchManifestModuleCommand}" CommandParameter="GateDashboard" />
-                    </Grid>
                 </StackPanel>
             </Border>
         </Grid>
