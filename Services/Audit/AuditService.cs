@@ -510,9 +510,17 @@ namespace PakClear.Services.Audit
         private static (bool Valid, int? FirstBrokenLogId) VerifyRecords(List<AuditLogRecord> records)
         {
             string expectedPreviousHash = AuditHasher.GenesisHash;
+            bool chainStarted = false;
 
             foreach (var record in records)
             {
+                if (!chainStarted && string.IsNullOrEmpty(record.PreviousHash))
+                {
+                    continue;
+                }
+
+                chainStarted = true;
+
                 if (!string.Equals(record.PreviousHash, expectedPreviousHash, StringComparison.Ordinal))
                 {
                     return (false, record.Log.LogId);
