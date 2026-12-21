@@ -11,6 +11,11 @@ namespace PakClear.Views
         public KioskWindow()
         {
             InitializeComponent();
+
+            // Window ko screen ke work area (taskbar ke baghair) ke andar rakhta hai,
+            // taake title bar hamesha nazar aaye.
+            WindowFit.ToWorkArea(this);
+
             Loaded += OnLoaded;
             Closed += OnClosed;
         }
