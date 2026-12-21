@@ -8,25 +8,25 @@
 
 Command: `dotnet test PakClear.Tests\PakClear.Tests.csproj --no-build --no-restore --verbosity normal`
 
-- **Total:** 108
-- **Passed:** 103
-- **Failed:** 5
+- **Total:** 109
+- **Passed:** 109
+- **Failed:** 0
 - **Skipped:** 0
-- **Duration:** 16.5 s
+- **Duration:** 25.2 s
 - **Build:** 0 Errors, 0 Warnings (with `--no-restore`)
 
 ### Breakdown by Suite
 | Suite | Passed | Failed | Notes |
 |---|---:|---:|---|
-| Task A — Pure unit tests (`IcaoMrzParserTests`, `FaceBiometricServiceTests`, `DsaTests`, `EclHashTableServiceTests`, `EclValidatorTests`, `EclCsvImporterTests`, `AuditAndAuthTests`) | 87 | 1 | New `AuditService_LeadingLegacyRowsWithEmptyPreviousHash_AreSkipped_AndValidChainAfterVerifies` fails (app bug; no app code changed). |
+| Task A — Pure unit tests (`IcaoMrzParserTests`, `FaceBiometricServiceTests`, `DsaTests`, `EclHashTableServiceTests`, `EclValidatorTests`, `EclCsvImporterTests`, `AuditAndAuthTests`) | 89 | 0 | All tests pass, including `AuditService_LeadingLegacyRowsWithEmptyPreviousHash_AreSkipped_AndValidChainAfterVerifies` and `AuditService_TamperingAfterLeadingLegacyRows_IsStillDetectedWithLogId`. |
 | Task B — Integration tests (`IntegrationTests`, `PassportAnalyzerIntegrationTests`) | 12 | 0 | All LocalDB, ECL CRUD, screening engine, GateSyncService, stored procedures, and Dlib/Tesseract image tests passed. |
-| Task C — UI smoke tests (`UiSmokeTests`) | 4 | 4 | `KioskShellWindow`, Kiosk views (`EN`/`UR`), and `TravelDetailsView` data test passed. 4 windows failed due to missing `App.xaml` resource dictionaries in the xUnit test host (`StringToBrushConverter`, `BoolToVisConverter`, `PrimaryGreenButtonStyle`). |
+| Task C — UI smoke tests (`UiSmokeTests`) | 8 | 0 | All windows, Kiosk views (`EN`/`UR`), and `TravelDetailsView` data test pass after loading `App.xaml` merged resources into the test `Application` instance. |
 
 ## 2. Bugs Found
 
 | Severity | Area | File & Line | Summary |
 |---|---|---|---|
-| **High** | Audit Chain | `Services\Audit\AuditService.cs:510-531` | `VerifyRecords` does not skip leading legacy seed rows where `PreviousHash` is empty/null, causing `VerifyChainAsync()` to return `(false, LogID)` on the seeded database. |
+| **High** | Audit Chain | `Services\Audit\AuditService.cs:510-539` | `VerifyRecords` did not skip leading legacy seed rows where `PreviousHash` is empty/null, causing `VerifyChainAsync()` to return `(false, LogID)` on the seeded database (**Fixed** in `281babc`). |
 | **Medium** | MRZ Validation | `Services\Ocr\IcaoMrzParser.cs:98` | `ParseTd3` omits `OverallCompositeCheckValid` from `IsValid` (compensated in `PassportAnalyzer`, not in `SecurityScreeningEngine`). |
 | **Medium** | Event Dispatch | `Services\GateSyncService.cs` | `SendOfficerDecision` invoked subscribers directly, allowing one handler's exception to block other subscribers (**Fixed** in `9b72811`). |
 | **Low** | Test Data | `Services\TestDataService.cs` | Hardcoded MRZ check digits for `PK9918234`, `PK2048593`, and `PK4829103` do not match ICAO Mod-10. |
@@ -37,9 +37,10 @@ Command: `dotnet test PakClear.Tests\PakClear.Tests.csproj --no-build --no-resto
 ## 3. Fixes Made (Commits)
 
 - `9b72811` — `fix: isolate exceptions in GateSyncService.SendOfficerDecision`
+- `281babc` — `fix: skip legacy audit rows in chain verification` (`AuditService.VerifyRecords` now skips leading legacy rows with empty/null `PreviousHash` and verifies all subsequent chained rows).
+- `37dc855` — `test: load app resources in UI smoke tests` (`UiSmokeTests` creates an `Application` instance and loads `Theme.xaml` merged resources before creating windows).
 - `2fb6b64` — `test: add PakClear.Tests to solution and TEST_REPORT_A`
 - `e6fa3fc` — `test: add Task B LocalDB and screening integration tests`
-- Task C added `AuditService` legacy-row unit test, `UiSmokeTests.cs`, `MANUAL_TEST_CHECKLIST.md`, and `TEST_REPORT.md` (no production code modified).
 
 ## 4. Static Code Review Summary (Read-Only)
 
@@ -50,8 +51,7 @@ Command: `dotnet test PakClear.Tests\PakClear.Tests.csproj --no-build --no-resto
 
 ## 5. Open Issues
 
-- `AuditService.VerifyRecords` needs to skip leading rows with empty `PreviousHash` so `VerifyChainAsync()` passes on the seeded DB and detects tampering in later rows.
-- `UiSmokeTests` should load `App.xaml` merged resource dictionaries into a test `Application` instance so `LauncherWindow`, `ManifestManagementWindow`, `GateDashboardWindow`, and `OfficerConsoleWindow` can resolve `StaticResource` converters and styles.
+No blocking or high-severity open issues. Remaining known medium/low issues are listed in Section 2 above (`IcaoMrzParser.ParseTd3`, `TestDataService` check digits, `IcaoMrzParser.CleanMrzLine`, `FaceBiometricService` API semantics, and `CustomHashTable`).
 
 ## 6. Not Tested & Why
 
