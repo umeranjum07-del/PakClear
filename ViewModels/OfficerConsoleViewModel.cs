@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -515,6 +515,13 @@ namespace PakClear.ViewModels
                     OnPropertyChanged(nameof(NoSelectedAlert));
                     OnPropertyChanged(nameof(IsEclAlert));
                     OnPropertyChanged(nameof(FormattedBiometricScore));
+                    OnPropertyChanged(nameof(FaceDistanceBrush));
+                    OnPropertyChanged(nameof(LivenessText));
+                    OnPropertyChanged(nameof(LivenessBrush));
+                    OnPropertyChanged(nameof(HasLivePhoto));
+                    OnPropertyChanged(nameof(NoLivePhoto));
+                    OnPropertyChanged(nameof(HasStoredPhoto));
+                    OnPropertyChanged(nameof(NoStoredPhoto));
                     OnPropertyChanged(nameof(SelectedAlertEclStatus));
                     OnPropertyChanged(nameof(SelectedAlertEclDetails));
                     OnPropertyChanged(nameof(SelectedAlertManifestStatus));
@@ -530,7 +537,26 @@ namespace PakClear.ViewModels
             ? "—"
             : SelectedAlert.FaceDistance > 0
                 ? $"{SelectedAlert.FaceDistance:F2}  ({(SelectedAlert.FaceDistance <= AppSettings.MatchDistanceThreshold ? "MATCH" : "MISMATCH")})"
-                : $"{Math.Round(SelectedAlert.BiometricScore * 100, 1)}%";
+                : "Not measured";
+
+        // Colour of the face-distance value: green = match, red = mismatch, grey = no measurement.
+        public string FaceDistanceBrush => SelectedAlert == null || SelectedAlert.FaceDistance <= 0
+            ? "#94A3B8"
+            : (SelectedAlert.FaceDistance <= AppSettings.MatchDistanceThreshold ? "#34D399" : "#EF4444");
+
+        // The threshold text always follows the single value in AppSettings.
+        public string ThresholdText => $"Clearance threshold: distance at most {AppSettings.MatchDistanceThreshold:F2}";
+
+        private bool LivenessFailed => SelectedAlert != null &&
+            SelectedAlert.Reason.Contains("Liveness", StringComparison.OrdinalIgnoreCase);
+        public string LivenessText => LivenessFailed ? "Liveness: Failed ✗" : "Liveness: Passed ✓";
+        public string LivenessBrush => LivenessFailed ? "#EF4444" : "#34D399";
+
+        public bool HasLivePhoto => PhotoExists(SelectedAlert?.LivePhotoPath);
+        public bool NoLivePhoto => !HasLivePhoto;
+        public bool HasStoredPhoto => PhotoExists(SelectedAlert?.StoredPhotoPath);
+        public bool NoStoredPhoto => !HasStoredPhoto;
+        private static bool PhotoExists(string? path) => !string.IsNullOrWhiteSpace(path) && File.Exists(path);
 
         public string SelectedAlertEclStatus =>
             SelectedAlert == null ? "—" : (IsAlertEcl(SelectedAlert) ? "ECL_MATCH_FLAGGED" : "CLEAR");
@@ -1044,6 +1070,20 @@ namespace PakClear.ViewModels
                 return;
 
             FocusedGate = null;
+
+            // "Review next case": the sidebar item opens the highest-priority pending alert.
+            if (mode == OfficerConsoleViewMode.CaseReview &&
+                (SelectedAlert == null || SelectedAlert.Status != "PENDING_REVIEW"))
+            {
+                AlertCase? next = _alertQueue.Peek();
+                if (next != null)
+                {
+                    DecisionErrorMessage = string.Empty;
+                    DecisionSuccessMessage = string.Empty;
+                }
+                SelectedAlert = next;
+            }
+
             ViewMode = mode;
 
             if (mode == OfficerConsoleViewMode.AuditHistory)
@@ -1285,7 +1325,6 @@ namespace PakClear.ViewModels
                 Severity = AlertSeverity.Critical,
                 Timestamp = baseTime,
                 BiometricScore = 0.942,
-                FaceDistance = 0.28,
                 Reason = "EXIT CONTROL LIST (ECL) MATCH",
                 Details = "Supreme Court / NAB FIR-4412/2024. Offense: Financial Crime & Money Laundering. Action: OFFLOAD AND DETAIN."
             };
@@ -1300,9 +1339,8 @@ namespace PakClear.ViewModels
                 Severity = AlertSeverity.High,
                 Timestamp = baseTime.AddSeconds(20),
                 BiometricScore = 0.541,
-                FaceDistance = 0.71,
-                Reason = "Face does not match the passport photo (distance 0.71)",
-                Details = "Face distance exceeds the 0.50 limit. Secondary passport inspection required."
+                Reason = "Biometric Similarity Below Threshold (54.1%)",
+                Details = "Cosine similarity divergence exceeds 0.25 tolerance. Secondary passport inspection mandated."
             };
 
             var manifestAlert = new AlertCase
@@ -1315,7 +1353,6 @@ namespace PakClear.ViewModels
                 Severity = AlertSeverity.Warning,
                 Timestamp = baseTime.AddSeconds(40),
                 BiometricScore = 0.910,
-                FaceDistance = 0.31,
                 Reason = "Gate Manifest Discrepancy",
                 Details = "Passenger ticket is assigned to Terminal 2 Gate B4, but attempted clearance at Terminal 1 Gate A4."
             };
@@ -2081,7 +2118,6 @@ namespace PakClear.ViewModels
                         Severity = AlertSeverity.Critical,
                         Timestamp = DateTime.Now,
                         BiometricScore = 0.910,
-                        FaceDistance = 0.31,
                         Reason = "EXIT CONTROL LIST (ECL) MATCH",
                         Details = "Interpol Red Notice INTERPOL-RD-2023-889. Agency: Interpol / FIA Anti-Narcotics. Action: OFFLOAD_AND_DETAIN."
                     },
@@ -2095,9 +2131,8 @@ namespace PakClear.ViewModels
                         Severity = AlertSeverity.High,
                         Timestamp = DateTime.Now,
                         BiometricScore = 0.520,
-                        FaceDistance = 0.74,
-                        Reason = "Face mismatch (distance 0.74, limit 0.50)",
-                        Details = "Face distance exceeds the 0.50 limit. Manual officer inspection required."
+                        Reason = "Biometric Face Mismatch (52.0% < 75%)",
+                        Details = "128-d cosine similarity failed verification threshold. Manual officer inspection required."
                     },
                     AlertSeverity.Warning => new AlertCase
                     {
@@ -2109,7 +2144,6 @@ namespace PakClear.ViewModels
                         Severity = AlertSeverity.Warning,
                         Timestamp = DateTime.Now,
                         BiometricScore = 0.920,
-                        FaceDistance = 0.30,
                         Reason = "Manifest Discrepancy — No Booking at Gate 04",
                         Details = "Passenger has no valid QR 615 boarding record at this gate. Refer to airline desk."
                     },
@@ -2123,7 +2157,6 @@ namespace PakClear.ViewModels
                         Severity = AlertSeverity.Info,
                         Timestamp = DateTime.Now,
                         BiometricScore = 0.935,
-                        FaceDistance = 0.29,
                         Reason = "OCR Checksum Warning — Low MRZ Contrast",
                         Details = "Passport MRZ required second OCR pass due to glare. Verify document visually."
                     }

@@ -445,9 +445,13 @@
 
                     <Grid Grid.Row="0" Margin="0,0,0,10">
                         <TextBlock Text="Every add, edit, removal, restore and CSV import is recorded with the officer's badge ID (newest first)."
-                                   FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,110,0" />
-                        <Button Content="Refresh" Style="{StaticResource EclOutlineButton}" HorizontalAlignment="Right"
-                                Command="{Binding RefreshCommand}" />
+                                   FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,230,0" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="Export CSV" Style="{StaticResource EclOutlineButton}" Margin="0,0,8,0"
+                                    Click="ExportChangeLog_Click" />
+                            <Button Content="Refresh" Style="{StaticResource EclOutlineButton}"
+                                    Command="{Binding RefreshCommand}" />
+                        </StackPanel>
                     </Grid>
 
                     <Border Grid.Row="1" Style="{StaticResource EclCard}" Padding="10">

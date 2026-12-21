@@ -345,7 +345,7 @@
                                 Command="{Binding SwitchViewCommand}" CommandParameter="CaseReview">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="28" VerticalAlignment="Center" />
-                                <TextBlock Text="Case Review" VerticalAlignment="Center" />
+                                <TextBlock Text="Review Next Case" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
 
@@ -772,9 +772,12 @@
                                                 <Border CornerRadius="8" ClipToBounds="True" Margin="2">
                                                     <Image Source="{Binding SelectedAlert.LivePhotoPath}" Stretch="UniformToFill" />
                                                 </Border>
+                                                <TextBlock Text="No photo&#10;available" FontSize="11" Foreground="#64748B" TextAlignment="Center"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           Visibility="{Binding NoLivePhoto, Converter={StaticResource BoolToVisConverter}}" />
                                             </Grid>
                                             <TextBlock Text="Live Gate Capture" FontSize="11" FontWeight="Bold" Foreground="White" Margin="0,8,0,0" HorizontalAlignment="Center" />
-                                            <TextBlock Text="Liveness: Passed ✓" FontSize="10" Foreground="#34D399" HorizontalAlignment="Center" />
+                                            <TextBlock Text="{Binding LivenessText}" FontSize="10" Foreground="{Binding LivenessBrush, Converter={StaticResource StringToBrushConverter}}" HorizontalAlignment="Center" />
                                         </StackPanel>
                                     </Border>
 
@@ -785,6 +788,9 @@
                                                 <Border CornerRadius="8" ClipToBounds="True" Margin="2">
                                                     <Image Source="{Binding SelectedAlert.StoredPhotoPath}" Stretch="UniformToFill" />
                                                 </Border>
+                                                <TextBlock Text="No photo&#10;available" FontSize="11" Foreground="#64748B" TextAlignment="Center"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           Visibility="{Binding NoStoredPhoto, Converter={StaticResource BoolToVisConverter}}" />
                                             </Grid>
                                             <TextBlock Text="Passport Photo" FontSize="11" FontWeight="Bold" Foreground="White" Margin="0,8,0,0" HorizontalAlignment="Center" />
                                             <TextBlock Text="ICAO 9303 Compliant" FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Center" />
@@ -796,9 +802,9 @@
                                     <StackPanel>
                                         <Grid>
                                             <TextBlock Text="Face distance (lower is better):" FontSize="12" Foreground="#94A3B8" />
-                                            <TextBlock Text="{Binding FormattedBiometricScore}" FontSize="14" FontWeight="Bold" Foreground="#34D399" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding FormattedBiometricScore}" FontSize="14" FontWeight="Bold" Foreground="{Binding FaceDistanceBrush, Converter={StaticResource StringToBrushConverter}}" HorizontalAlignment="Right" />
                                         </Grid>
-                                        <TextBlock Text="Clearance threshold: distance at most 0.50" FontSize="10" Foreground="#64748B" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding ThresholdText}" FontSize="10" Foreground="#64748B" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

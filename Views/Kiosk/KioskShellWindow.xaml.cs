@@ -29,7 +29,6 @@ namespace PakClear.Views.Kiosk
         public KioskShellWindow()
         {
             InitializeComponent();
-            PakClear.Views.WindowFit.ToWorkArea(this);
 
             _passportScannerService = new RealPassportScannerService(_vm);
             _officerDecisionService = new OfficerDecisionBridge(_vm.GateId);
@@ -55,6 +54,7 @@ namespace PakClear.Views.Kiosk
             {
                 _clockTimer.Stop();
                 StopLiveness();
+                StopRejectedResetTimer();
                 CameraService.Instance.FrameReady -= OnCameraFrame;
                 CameraService.Instance.Release();
                 _officerDecisionService.Dispose();
@@ -177,6 +177,7 @@ namespace PakClear.Views.Kiosk
         private void ShowWelcomeScreen()
         {
             StopLiveness();
+            StopRejectedResetTimer();
             _passportScanAttempts = 0;
             _vm.ResetWorkflow();
             NextScreenPlaceholderView.Visibility = Visibility.Collapsed;
@@ -365,9 +366,29 @@ namespace PakClear.Views.Kiosk
             ShowClearedScreen();
         }
 
+        private DispatcherTimer? _rejectedResetTimer;
+
         private void FlaggedHoldView_OfficerRejected(object? sender, EventArgs e)
         {
-            // Stays on the hold screen until staff reset the kiosk.
+            // The passenger is told to go to the immigration counter. After 45 seconds the kiosk
+            // resets itself for the next traveller (staff can still reset it earlier with F12).
+            StopRejectedResetTimer();
+            _rejectedResetTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(45) };
+            _rejectedResetTimer.Tick += (_, _) =>
+            {
+                StopRejectedResetTimer();
+                if (ScreenHost.Content is FlaggedHoldView)
+                {
+                    ShowWelcomeScreen();
+                }
+            };
+            _rejectedResetTimer.Start();
+        }
+
+        private void StopRejectedResetTimer()
+        {
+            _rejectedResetTimer?.Stop();
+            _rejectedResetTimer = null;
         }
 
         private void BtnBackToWelcome_Click(object sender, RoutedEventArgs e)

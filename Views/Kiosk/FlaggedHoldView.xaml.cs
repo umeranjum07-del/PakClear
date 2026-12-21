@@ -200,7 +200,7 @@ namespace PakClear.Views.Kiosk
                 TxtStatusPill.Text = "آفیسر کی ہدایت درکار";
                 TxtHeading.Text = "براہ کرم آفیسر کے ساتھ تشریف لے جائیں";
                 TxtMessage.Text = "اس کیوسک سے کلیئرنس مکمل نہیں ہو سکی۔ براہ کرم امیگریشن آفیسر کی ہدایات پر عمل کریں۔";
-                TxtWaitingStatus.Text = "کیوسک ہولڈ حالت میں ہے — آفیسر کی مدد کا انتظار کریں۔";
+                TxtWaitingStatus.Text = "گیٹ بند رہے گا۔ براہ کرم امیگریشن کاؤنٹر پر جائیں۔";
                 TxtGateStatusBadge.Text = "گیٹ کی حیثیت: بند (منظوری نہیں ملی)";
             }
             else
@@ -209,7 +209,7 @@ namespace PakClear.Views.Kiosk
                 TxtStatusPill.Text = "OFFICER ASSISTANCE";
                 TxtHeading.Text = "Please Follow Officer Instructions";
                 TxtMessage.Text = "Clearance could not be completed at this automated gate. Please step forward with the immigration officer for assistance.";
-                TxtWaitingStatus.Text = "Gate remains closed — awaiting officer reset.";
+                TxtWaitingStatus.Text = "Gate remains closed. Please proceed to the immigration counter.";
                 TxtGateStatusBadge.Text = "GATE STATUS: CLOSED (HOLD ACTIVE)";
             }
         }

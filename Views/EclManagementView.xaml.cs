@@ -93,6 +93,38 @@ namespace PakClear.Views
             }
         }
 
+        private void ExportChangeLog_Click(object sender, RoutedEventArgs e)
+        {
+            EclManagementViewModel? vm = ViewModel;
+            if (vm == null) return;
+
+            if (!vm.HasChangeLog)
+            {
+                ShowMessage("There are no change log entries to export yet.", "Export CSV", MessageBoxImage.Information);
+                return;
+            }
+
+            var dialog = new SaveFileDialog
+            {
+                Title = "Save ECL change log",
+                Filter = "CSV files (*.csv)|*.csv",
+                FileName = "ecl_change_log.csv"
+            };
+
+            bool? picked = Owner != null ? dialog.ShowDialog(Owner) : dialog.ShowDialog();
+            if (picked != true) return;
+
+            try
+            {
+                vm.ExportChangeLogCsv(dialog.FileName);
+                ShowMessage("Saved: " + dialog.FileName, "Export CSV", MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                ShowMessage("Could not save the file: " + ex.Message, "Export CSV", MessageBoxImage.Warning);
+            }
+        }
+
         private void ShowMessage(string text, string caption, MessageBoxImage icon)
         {
             if (Owner != null) MessageBox.Show(Owner, text, caption, MessageBoxButton.OK, icon);

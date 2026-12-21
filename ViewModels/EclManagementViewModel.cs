@@ -485,5 +485,22 @@ namespace PakClear.ViewModels
             }
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
         }
+
+        public bool HasChangeLog => ChangeLogRows.Count > 0;
+
+        public void ExportChangeLogCsv(string path)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("When,OfficerBadge,Action,Passport,FullName");
+            foreach (EclChangeLogRow r in ChangeLogRows)
+            {
+                sb.AppendLine(string.Join(",",
+                    CsvCell(r.WhenText), CsvCell(r.ChangedBy), CsvCell(r.ActionText),
+                    CsvCell(r.PassportNumber), CsvCell(r.FullName)));
+            }
+            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+        }
+
+        private static string CsvCell(string? value) => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
     }
 }
