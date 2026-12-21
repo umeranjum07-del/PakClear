@@ -159,7 +159,19 @@ namespace PakClear.Services
                 Notes = notes ?? string.Empty
             };
 
-            Volatile.Read(ref OfficerDecisionReceived)?.Invoke(this, args);
+            var handlers = Volatile.Read(ref OfficerDecisionReceived);
+            if (handlers == null) return;
+            foreach (EventHandler<OfficerDecisionEventArgs> handler in handlers.GetInvocationList())
+            {
+                try
+                {
+                    handler(this, args);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"GateSyncService handler error: {ex.Message}");
+                }
+            }
         }
 
         public void NotifyFrameCaptured(string gateId, byte[]? frameBytes, int width = 0, int height = 0, string source = "Camera")
