@@ -94,6 +94,194 @@ public class AuditAndAuthTests
     }
 
     [Fact]
+    public async Task AuditService_LeadingLegacyRowsWithEmptyPreviousHash_AreSkipped_AndValidChainAfterVerifies()
+    {
+        // Arrange: build a store with leading legacy seed rows (PreviousHash == "")
+        // followed by a valid hash-chained sequence.
+        var service = new AuditService(forceInMemory: true);
+        await service.VerifyChainAsync(); // ensures _memorySeeded is true
+
+        var store = GetMemoryStore(service);
+        store.Clear();
+
+        var legacy1 = new AuditLogRecord
+        {
+            PreviousHash = string.Empty,
+            Log = new GateAuditLog
+            {
+                LogId = 1,
+                Timestamp = new DateTime(2026, 1, 1, 8, 0, 0, DateTimeKind.Utc),
+                GateId = "Gate A1",
+                PassportNumber = "PK2048593",
+                PassengerName = "Legacy Seed One",
+                FlightNumber = "PK 785",
+                BiometricCosineScore = 0.94,
+                EclStatus = "CLEAR",
+                ManifestStatus = "CONFIRMED",
+                FinalDecision = "AUTO_CLEARED",
+                Sha256Hash = "LEGACY_PLACEHOLDER_HASH_1"
+            }
+        };
+        var legacy2 = new AuditLogRecord
+        {
+            PreviousHash = string.Empty,
+            Log = new GateAuditLog
+            {
+                LogId = 2,
+                Timestamp = new DateTime(2026, 1, 1, 8, 5, 0, DateTimeKind.Utc),
+                GateId = "Gate A2",
+                PassportNumber = "PK9918234",
+                PassengerName = "Legacy Seed Two",
+                FlightNumber = "PK 785",
+                BiometricCosineScore = 0.88,
+                EclStatus = "ECL_MATCH_FLAGGED",
+                ManifestStatus = "CONFIRMED",
+                FinalDecision = "ECL_INTERCEPT_DETAIN",
+                Sha256Hash = "LEGACY_PLACEHOLDER_HASH_2"
+            }
+        };
+
+        var row3 = new GateAuditLog
+        {
+            LogId = 3,
+            Timestamp = new DateTime(2026, 2, 1, 9, 0, 0, DateTimeKind.Utc),
+            GateId = "Gate A1",
+            PassportNumber = "TST100001",
+            PassengerName = "Chain Row One",
+            FlightNumber = "PK 785",
+            BiometricCosineScore = 0.92,
+            EclStatus = "CLEAR",
+            ManifestStatus = "CONFIRMED",
+            FinalDecision = "AUTO_CLEARED"
+        };
+        row3.Sha256Hash = AuditHasher.ComputeHash(AuditHasher.GenesisHash, row3);
+
+        var row4 = new GateAuditLog
+        {
+            LogId = 4,
+            Timestamp = new DateTime(2026, 2, 1, 9, 5, 0, DateTimeKind.Utc),
+            GateId = "Gate A1",
+            PassportNumber = "TST100002",
+            PassengerName = "Chain Row Two",
+            FlightNumber = "PK 785",
+            BiometricCosineScore = 0.90,
+            EclStatus = "CLEAR",
+            ManifestStatus = "CONFIRMED",
+            FinalDecision = "AUTO_CLEARED"
+        };
+        row4.Sha256Hash = AuditHasher.ComputeHash(row3.Sha256Hash, row4);
+
+        store.Add(legacy1);
+        store.Add(legacy2);
+        store.Add(new AuditLogRecord { Log = row3, PreviousHash = AuditHasher.GenesisHash });
+        store.Add(new AuditLogRecord { Log = row4, PreviousHash = row3.Sha256Hash });
+
+        // Act: valid chain after legacy rows
+        var (validBeforeTamper, brokenIdBeforeTamper) = await service.VerifyChainAsync();
+
+        // Assert: legacy rows skipped and valid chain verifies
+        Assert.True(validBeforeTamper);
+        Assert.Null(brokenIdBeforeTamper);
+
+        // Act: tamper one field of row 4
+        row4.FinalDecision = "MANUAL_OVERRIDE";
+        var (validAfterTamper, brokenIdAfterTamper) = await service.VerifyChainAsync();
+
+        // Assert: tampered later row reported with its LogId
+        Assert.False(validAfterTamper);
+        Assert.Equal(4, brokenIdAfterTamper);
+    }
+
+    [Fact]
+    public async Task AuditService_TamperingAfterLeadingLegacyRows_IsStillDetectedWithLogId()
+    {
+        // Arrange: leading legacy rows (null/empty PreviousHash) followed by a chained row and a tampered row.
+        var service = new AuditService(forceInMemory: true);
+        await service.VerifyChainAsync();
+
+        var store = GetMemoryStore(service);
+        store.Clear();
+
+        store.Add(new AuditLogRecord
+        {
+            PreviousHash = null!,
+            Log = new GateAuditLog
+            {
+                LogId = 10,
+                Timestamp = new DateTime(2026, 1, 1, 8, 0, 0, DateTimeKind.Utc),
+                GateId = "Gate A1",
+                PassportNumber = "TST200001",
+                PassengerName = "Legacy Null",
+                FlightNumber = "PK 785",
+                BiometricCosineScore = 0.91,
+                EclStatus = "CLEAR",
+                ManifestStatus = "CONFIRMED",
+                FinalDecision = "AUTO_CLEARED",
+                Sha256Hash = "LEGACY_NULL_HASH"
+            }
+        });
+        store.Add(new AuditLogRecord
+        {
+            PreviousHash = string.Empty,
+            Log = new GateAuditLog
+            {
+                LogId = 11,
+                Timestamp = new DateTime(2026, 1, 1, 8, 5, 0, DateTimeKind.Utc),
+                GateId = "Gate A1",
+                PassportNumber = "TST200002",
+                PassengerName = "Legacy Empty",
+                FlightNumber = "PK 785",
+                BiometricCosineScore = 0.90,
+                EclStatus = "CLEAR",
+                ManifestStatus = "CONFIRMED",
+                FinalDecision = "AUTO_CLEARED",
+                Sha256Hash = "LEGACY_EMPTY_HASH"
+            }
+        });
+
+        var row12 = new GateAuditLog
+        {
+            LogId = 12,
+            Timestamp = new DateTime(2026, 2, 1, 9, 0, 0, DateTimeKind.Utc),
+            GateId = "Gate A1",
+            PassportNumber = "TST200003",
+            PassengerName = "Chained Valid",
+            FlightNumber = "PK 785",
+            BiometricCosineScore = 0.93,
+            EclStatus = "CLEAR",
+            ManifestStatus = "CONFIRMED",
+            FinalDecision = "AUTO_CLEARED"
+        };
+        row12.Sha256Hash = AuditHasher.ComputeHash(AuditHasher.GenesisHash, row12);
+
+        var row13 = new GateAuditLog
+        {
+            LogId = 13,
+            Timestamp = new DateTime(2026, 2, 1, 9, 5, 0, DateTimeKind.Utc),
+            GateId = "Gate A1",
+            PassportNumber = "TST200004",
+            PassengerName = "Chained Tampered",
+            FlightNumber = "PK 785",
+            BiometricCosineScore = 0.89,
+            EclStatus = "CLEAR",
+            ManifestStatus = "CONFIRMED",
+            FinalDecision = "AUTO_CLEARED"
+        };
+        row13.Sha256Hash = AuditHasher.ComputeHash(row12.Sha256Hash, row13);
+        row13.PassportNumber = "TAMPERED";
+
+        store.Add(new AuditLogRecord { Log = row12, PreviousHash = AuditHasher.GenesisHash });
+        store.Add(new AuditLogRecord { Log = row13, PreviousHash = row12.Sha256Hash });
+
+        // Act
+        var (valid, firstBrokenLogId) = await service.VerifyChainAsync();
+
+        // Assert
+        Assert.False(valid);
+        Assert.Equal(13, firstBrokenLogId);
+    }
+
+    [Fact]
     public void AuditHasher_GenesisHashAndComputeHash_AreDeterministic64CharHex()
     {
         // Assert genesis
