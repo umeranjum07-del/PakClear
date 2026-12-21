@@ -12,6 +12,31 @@ namespace PakClear.Tests;
 [Trait("Category", "UI")]
 public class UiSmokeTests
 {
+    private static readonly Uri ThemeDictionaryUri =
+        new("pack://application:,,,/PakClear;component/Resources/Styles/Theme.xaml", UriKind.Absolute);
+
+    private static bool _resourcesLoaded;
+
+    private static void EnsureApplicationResourcesLoaded()
+    {
+        if (Application.Current == null)
+        {
+            _ = new Application
+            {
+                ShutdownMode = ShutdownMode.OnExplicitShutdown
+            };
+        }
+
+        if (!_resourcesLoaded)
+        {
+            Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = ThemeDictionaryUri
+            });
+            _resourcesLoaded = true;
+        }
+    }
+
     private static void RunOnStaThread(Action action)
     {
         Exception? captured = null;
@@ -21,6 +46,7 @@ public class UiSmokeTests
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
             try
             {
+                EnsureApplicationResourcesLoaded();
                 action();
                 PumpDispatcher(dispatcher);
             }
