@@ -29,6 +29,7 @@ namespace PakClear.Views.Kiosk
         public KioskShellWindow()
         {
             InitializeComponent();
+            WindowFit.ToWorkArea(this);
 
             _passportScannerService = new RealPassportScannerService(_vm);
             _officerDecisionService = new OfficerDecisionBridge(_vm.GateId);
